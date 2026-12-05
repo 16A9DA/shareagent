@@ -34,7 +34,9 @@ class Rooms:
         return self._controllers[sid]
 
 
-def create_app(cfg: Config, store: Store, clock: Clock = time.monotonic) -> FastAPI:
+def create_app(
+    cfg: Config, store: Store, clock: Clock = time.monotonic, allow_create: bool = True
+) -> FastAPI:
     app = FastAPI()
     rooms = Rooms(store, cfg, clock)
     app.state.rooms = rooms
@@ -45,11 +47,15 @@ def create_app(cfg: Config, store: Store, clock: Clock = time.monotonic) -> Fast
 
     app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
-    @app.post("/api/sessions")
-    def create_session() -> dict[str, str]:
-        sid, host, guest = store.create_session(cfg.link_ttl_seconds)
-        log.info("session created %s", sid)
-        return {"session_id": sid, "host_token": host, "guest_secret": guest}
+    # An embedded relay is reachable through a public tunnel, so it never
+    # exposes session creation; its one session is made in-process.
+    if allow_create:
+
+        @app.post("/api/sessions")
+        def create_session() -> dict[str, str]:
+            sid, host, guest = store.create_session(cfg.link_ttl_seconds)
+            log.info("session created %s", sid)
+            return {"session_id": sid, "host_token": host, "guest_secret": guest}
 
     @app.websocket("/ws/host/{sid}")
     async def host_ws(ws: WebSocket, sid: str, token: str = "") -> None:
