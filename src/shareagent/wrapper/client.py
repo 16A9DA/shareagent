@@ -32,6 +32,7 @@ async def create_session(relay_url: str) -> SessionInfo:
 class RelayLink:
     def __init__(self, ws: ClientConnection) -> None:
         self._ws = ws
+        self.terminated = False
 
     async def send_output(self, data: bytes) -> None:
         payload = {"op": "output", "data": base64.b64encode(data).decode()}
@@ -46,6 +47,9 @@ class RelayLink:
         with contextlib.suppress(ConnectionClosed):
             async for raw in self._ws:
                 msg = json.loads(raw)
+                if msg.get("op") == "terminate":
+                    self.terminated = True
+                    return
                 if msg.get("op") == "write" and isinstance(msg.get("data"), str):
                     yield msg["data"]
 

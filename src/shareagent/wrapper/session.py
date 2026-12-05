@@ -18,6 +18,8 @@ class Link(Protocol):
 
     async def send_resize(self, cols: int, rows: int) -> None: ...
 
+    terminated: bool
+
     def incoming(self) -> AsyncIterator[str]: ...
 
 
@@ -47,6 +49,8 @@ async def _forward_output(link: Link, queue: asyncio.Queue[bytes | None]) -> Non
 async def _inject_input(link: Link, runner: PtyRunner) -> None:
     async for text in link.incoming():
         runner.write(text.encode())
+    if link.terminated:
+        runner.terminate()
 
 
 # Runs the agent until its PTY closes and returns its exit code. Local keys go

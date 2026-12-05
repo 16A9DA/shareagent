@@ -32,8 +32,10 @@ def parse_args(argv: list[str], default_relay: str) -> argparse.Namespace:
 
 async def _run(command: list[str], relay: str) -> int:
     info = await create_session(relay)
-    invite = f"{relay}/s/{info.session_id}#{info.guest_secret}"
+    invite = f"{relay}/s/{info.session_id}#secret={info.guest_secret}"
+    owner = f"{relay}/s/{info.session_id}#owner={info.host_token}&secret={info.guest_secret}"
     sys.stderr.write(f"shareagent: invite link {invite}\n")
+    sys.stderr.write(f"shareagent: owner link (keep private) {owner}\n")
     async with open_link(relay, info) as link:
         with raw_mode(sys.stdin.fileno()):
             return await run_session(
