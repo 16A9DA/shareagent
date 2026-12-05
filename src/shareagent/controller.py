@@ -7,6 +7,7 @@ from shareagent import protocol as p
 from shareagent.config import Config
 from shareagent.delivery import Clock, Delivery
 from shareagent.errors import HostOffline, PermissionDenied
+from shareagent.filebroker import FileBroker
 from shareagent.hub import Room
 from shareagent.members import OWNER_NAME, Member, Members
 from shareagent.protocol import OWNER_ID, EventType, QueueAction
@@ -27,6 +28,7 @@ class Controller:
         self.room, self._store = room, store
         self.members = Members(cfg)
         self.queue = PromptQueue()
+        self.files = FileBroker(room, cfg)
         self.delivery = Delivery(self.queue, cfg, clock, room.write_to_host, self._on_sent)
         room.state_extra = self._state_extra
         self._handlers: dict[type, Handler] = {
@@ -42,6 +44,7 @@ class Controller:
             p.SetAutoAccept: self._auto_accept,
             p.SetRole: self._set_role,
             p.Kick: self._kick,
+            p.FsRequest: self.files.request,
             p.Admit: self._admit,
             p.Deny: self._deny,
             p.Revoke: self._revoke,
@@ -75,6 +78,8 @@ class Controller:
         self.room.broadcast_state()
 
     def host_changed(self, online: bool) -> None:
+        if not online:
+            self.files.host_offline()
         self.delivery.host_online = online
         self.room.broadcast_state()
 

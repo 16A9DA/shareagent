@@ -81,6 +81,14 @@ class Room:
 
     # A subscriber whose queue is full is flagged instead of blocking the
     # publisher; the transport closes it and the client reconnects from lastSeq.
+    def send_to(self, member_id: str, frame: Frame) -> None:
+        for sub in self._subs:
+            if sub.member_id == member_id and sub.admitted:
+                self._offer(sub, frame)
+
+    def broadcast(self, frame: Frame) -> None:
+        self._broadcast(frame)
+
     def _broadcast(self, frame: Frame) -> None:
         for sub in self._subs:
             if sub.admitted:

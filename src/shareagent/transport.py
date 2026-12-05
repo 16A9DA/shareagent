@@ -11,6 +11,8 @@ from shareagent.errors import InvalidMessage, ShareAgentError
 from shareagent.protocol import (
     OWNER_ID,
     EventType,
+    HostFsChanged,
+    HostFsReply,
     HostOutput,
     HostResize,
     parse_guest_message,
@@ -52,6 +54,10 @@ async def _host_loop(ws: WebSocket, ctl: Controller) -> None:
         if isinstance(msg, HostOutput):
             ctl.delivery.note_output()
             room.publish(EventType.OUTPUT, {"data": msg.data})
+        elif isinstance(msg, HostFsReply):
+            ctl.files.reply(msg)
+        elif isinstance(msg, HostFsChanged):
+            room.broadcast({"kind": "fs_changed"})
         elif isinstance(msg, HostResize):
             room.cols, room.rows = msg.cols, msg.rows
             room.broadcast_state()
