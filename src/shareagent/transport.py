@@ -85,7 +85,7 @@ async def host_session(ws: WebSocket, ctl: Controller) -> None:
 
 async def _pump(ws: WebSocket, ctl: Controller, mid: str, after: int) -> None:
     room = ctl.room
-    sub = room.subscribe(mid)
+    sub = room.subscribe(mid, ctl.members.is_admitted(mid))
     try:
         async for frame in room.frames(sub, after):
             await ws.send_json(frame)

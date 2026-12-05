@@ -12,9 +12,10 @@ Frame = dict[str, Any]
 
 
 class Subscriber:
-    def __init__(self, limit: int, member_id: str | None) -> None:
+    def __init__(self, limit: int, member_id: str | None, admitted: bool) -> None:
         self.queue: asyncio.Queue[Frame] = asyncio.Queue(maxsize=limit)
         self.member_id = member_id
+        self.admitted = admitted
         self.overflowed = False
 
 
@@ -32,8 +33,8 @@ class Room:
         self.host_outbox: asyncio.Queue[Frame] = asyncio.Queue()
         self.state_extra: Callable[[], Frame] = dict
 
-    def subscribe(self, member_id: str | None = None) -> Subscriber:
-        sub = Subscriber(self.QUEUE_LIMIT, member_id)
+    def subscribe(self, member_id: str | None = None, admitted: bool = True) -> Subscriber:
+        sub = Subscriber(self.QUEUE_LIMIT, member_id, admitted)
         self._subs.add(sub)
         return sub
 
@@ -62,6 +63,14 @@ class Room:
     def broadcast_state(self) -> None:
         self._broadcast(self.state())
 
+    # Lets a waiting member's stream proceed; their history replays from the log
+    # once the stream sees the admitted marker.
+    def admit_streams(self, member_id: str) -> None:
+        for sub in self._subs:
+            if sub.member_id == member_id:
+                sub.admitted = True
+                self._offer(sub, {"kind": "admitted"})
+
     # Ends the stream of one member's connections (or everyone's when member_id
     # is None) after delivering a closed frame that carries the reason.
     def close_streams(self, reason: str, member_id: str | None = None) -> None:
@@ -74,7 +83,8 @@ class Room:
     # publisher; the transport closes it and the client reconnects from lastSeq.
     def _broadcast(self, frame: Frame) -> None:
         for sub in self._subs:
-            self._offer(sub, frame)
+            if sub.admitted:
+                self._offer(sub, frame)
 
     def _offer(self, sub: Subscriber, frame: Frame) -> None:
         try:
@@ -86,6 +96,12 @@ class Room:
     # subscribing, and queued events at or below the last replayed seq are
     # dropped, so nothing is missed or sent twice.
     async def frames(self, sub: Subscriber, after: int) -> AsyncIterator[Frame]:
+        while not sub.admitted:
+            yield {"kind": "waiting"}
+            frame = await sub.queue.get()
+            if frame["kind"] == "closed":
+                yield frame
+                return
         yield self.state()
         last = after
         while True:
@@ -97,6 +113,8 @@ class Room:
                 yield event.to_wire()
         while not sub.overflowed:
             frame = await sub.queue.get()
+            if frame["kind"] == "admitted":
+                continue
             if frame["kind"] == "event":
                 if frame["seq"] <= last:
                     continue

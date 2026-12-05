@@ -42,6 +42,8 @@ class Controller:
             p.SetAutoAccept: self._auto_accept,
             p.SetRole: self._set_role,
             p.Kick: self._kick,
+            p.Admit: self._admit,
+            p.Deny: self._deny,
             p.Revoke: self._revoke,
             p.EndSession: self._end,
         }
@@ -58,7 +60,7 @@ class Controller:
 
     def join(self, mid: str, key: str, name: str) -> Member:
         member = self.members.join(mid, key, name)
-        if member.connections == 1:
+        if member.admitted and member.connections == 1:
             self.room.publish(EventType.PRESENCE, {"member_id": mid, "name": name, "online": True})
         self.room.broadcast_state()
         return member
@@ -77,6 +79,8 @@ class Controller:
         self.room.broadcast_state()
 
     def handle(self, mid: str, msg: p.GuestMessage) -> None:
+        if not self.members.is_admitted(mid):
+            raise PermissionDenied("waiting for the owner to let you in")
         self._handlers[type(msg)](mid, msg)
 
     def _chat(self, mid: str, msg: p.Chat) -> None:
@@ -191,6 +195,22 @@ class Controller:
         self.room.publish(EventType.SYSTEM, {"text": f"{name} was removed"})
         if was_driver:
             self._driver_changed(msg.member_id, OWNER_ID)
+        self.room.broadcast_state()
+
+    def _admit(self, mid: str, msg: p.Admit) -> None:
+        self.members.require_owner(mid)
+        member = self.members.admit(msg.member_id)
+        self.room.admit_streams(msg.member_id)
+        if member.online:
+            self.room.publish(
+                EventType.PRESENCE, {"member_id": member.id, "name": member.name, "online": True}
+            )
+        self.room.broadcast_state()
+
+    def _deny(self, mid: str, msg: p.Deny) -> None:
+        self.members.require_owner(mid)
+        self.members.kick(msg.member_id)
+        self.room.close_streams("entry denied by the owner", msg.member_id)
         self.room.broadcast_state()
 
     def _revoke(self, mid: str, msg: p.Revoke) -> None:
