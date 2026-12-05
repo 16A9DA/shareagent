@@ -41,7 +41,6 @@ class Members:
         self._guests: dict[str, Member] = {}
         self._banned: set[str] = set()
         self.driver_id = OWNER_ID
-        self.paused = False
 
     def get(self, mid: str) -> Member:
         if mid not in self._guests:

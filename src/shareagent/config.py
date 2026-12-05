@@ -26,6 +26,7 @@ class Config:
     relay_url: str = "http://127.0.0.1:8000"
     max_ws_frame_bytes: int = 256 * 1024
     replay_page_size: int = 500
+    delivery_tick_seconds: float = 0.25
 
     @classmethod
     def from_env(cls) -> Config:
@@ -41,4 +42,5 @@ class Config:
             relay_url=os.environ.get("SHAREAGENT_RELAY", base.relay_url),
             max_ws_frame_bytes=_env_int("MAX_FRAME", base.max_ws_frame_bytes),
             replay_page_size=_env_int("REPLAY_PAGE", base.replay_page_size),
+            delivery_tick_seconds=_env_float("TICK_SECONDS", base.delivery_tick_seconds),
         )
