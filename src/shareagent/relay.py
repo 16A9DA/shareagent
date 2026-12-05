@@ -65,6 +65,10 @@ def create_app(
             response.headers.setdefault(name, value)
         return response
 
+    @app.get("/")
+    def landing() -> FileResponse:
+        return FileResponse(WEB_DIR / "landing.html")
+
     @app.get("/s/{sid}")
     def page(sid: str) -> FileResponse:
         return FileResponse(WEB_DIR / "index.html")
