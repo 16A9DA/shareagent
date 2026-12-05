@@ -1,4 +1,6 @@
-# shareagent
+<p align="center"><img src="src/shareagent/web/logo.svg" width="72" height="72" alt="shareagent logo"></p>
+
+<h1 align="center">shareagent</h1>
 
 Share a live coding-agent session through a link. Run `shareagent claude` instead of `claude`, send people the link, and they watch what the agent is doing in their browser, chat with you, and queue prompts that you approve.
 
