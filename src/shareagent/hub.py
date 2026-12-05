@@ -1,0 +1,86 @@
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator
+from typing import Any
+
+from shareagent.config import Config
+from shareagent.protocol import EventType
+from shareagent.store import Event, Store
+
+Frame = dict[str, Any]
+
+
+class Subscriber:
+    def __init__(self, limit: int) -> None:
+        self.queue: asyncio.Queue[Frame] = asyncio.Queue(maxsize=limit)
+        self.overflowed = False
+
+
+class Room:
+    QUEUE_LIMIT = 1000
+
+    def __init__(self, sid: str, store: Store, cfg: Config) -> None:
+        self.sid = sid
+        self.cfg = cfg
+        self.host_online = False
+        self.cols = 80
+        self.rows = 24
+        self._store = store
+        self._subs: set[Subscriber] = set()
+
+    def subscribe(self) -> Subscriber:
+        sub = Subscriber(self.QUEUE_LIMIT)
+        self._subs.add(sub)
+        return sub
+
+    def unsubscribe(self, sub: Subscriber) -> None:
+        self._subs.discard(sub)
+
+    # Append and fan-out run without awaiting, so no other coroutine can
+    # interleave and every subscriber queue receives events in seq order.
+    def publish(self, etype: EventType, data: dict[str, Any]) -> Event:
+        event = self._store.append(self.sid, etype, data)
+        self._broadcast(event.to_wire())
+        return event
+
+    def state(self) -> Frame:
+        return {
+            "kind": "state",
+            "host_online": self.host_online,
+            "cols": self.cols,
+            "rows": self.rows,
+        }
+
+    def broadcast_state(self) -> None:
+        self._broadcast(self.state())
+
+    # A subscriber whose queue is full is flagged instead of blocking the
+    # publisher; the transport closes it and the client reconnects from lastSeq.
+    def _broadcast(self, frame: Frame) -> None:
+        for sub in self._subs:
+            try:
+                sub.queue.put_nowait(frame)
+            except asyncio.QueueFull:
+                sub.overflowed = True
+
+    # The subscriber must already be registered: history is read after
+    # subscribing, and queued events at or below the last replayed seq are
+    # dropped, so nothing is missed or sent twice.
+    async def frames(self, sub: Subscriber, after: int) -> AsyncIterator[Frame]:
+        yield self.state()
+        last = after
+        while True:
+            page = self._store.events_after(self.sid, last, self.cfg.replay_page_size)
+            if not page:
+                break
+            for event in page:
+                last = event.seq
+                yield event.to_wire()
+        while not sub.overflowed:
+            frame = await sub.queue.get()
+            if frame["kind"] == "event":
+                if frame["seq"] <= last:
+                    continue
+                last = frame["seq"]
+            yield frame
