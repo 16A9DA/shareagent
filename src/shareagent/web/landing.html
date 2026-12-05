@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>shareagent — share a live coding agent session</title>
+  <meta name="description" content="Run shareagent claude, send a link, and let people watch your coding agent work. They chat and queue prompts; nothing reaches the agent until you accept it.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e1015">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/landing.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-row">
+      <a class="brand" href="/" aria-label="shareagent home"><img src="/static/logo.svg" width="28" height="28" alt=""><span>shareagent</span></a>
+      <nav aria-label="Page sections">
+        <a href="#how">How it works</a>
+        <a href="#control">Control</a>
+        <a href="#security">Security</a>
+        <a class="btn small" href="#install">Install</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <h1>Let people watch your agent work. You decide what it hears.</h1>
+        <p class="lead">Run <code>shareagent claude</code> instead of <code>claude</code> and send a link. People see the live terminal, chat with you, and queue prompts. Nothing reaches the agent until you accept it.</p>
+        <div class="cta">
+          <a class="btn primary" href="#install">Install shareagent</a>
+          <a class="btn" href="#how">See how it works</a>
+        </div>
+        <div class="cmd" role="group" aria-label="Start a shared session">
+          <span class="cmd-prompt" aria-hidden="true">$</span>
+          <code id="start-cmd">shareagent claude</code>
+          <button class="copy" data-copy="shareagent claude" aria-label="Copy command">Copy</button>
+        </div>
+      </div>
+
+      <figure class="stage" aria-label="Illustration of the shared session page">
+        <div class="win" aria-hidden="true">
+          <div class="win-bar"><i></i><i></i><i></i><span>shareagent</span><em class="live"><b></b>host online</em></div>
+          <div class="win-body">
+            <div class="term">
+              <div class="term-head"><span class="p">&gt;_</span> Agent terminal</div>
+              <div class="term-out">
+                <p class="ln l1"><span class="dim">&gt;</span> Add rate limiting to the login route</p>
+                <p class="ln l2"><span class="ok">●</span> Reading <span class="path">src/auth/login.py</span></p>
+                <p class="ln l3"><span class="ok">●</span> Editing <span class="path">src/auth/login.py</span></p>
+                <p class="ln l4 add">+ limiter = RateLimiter(max_calls=5, window=60)</p>
+                <p class="ln l5 del">- return check(user, password)</p>
+                <p class="ln l6 add">+ return limiter.guard(check)(user, password)</p>
+              </div>
+              <div class="term-foot"><span class="run">●</span> Running</div>
+            </div>
+            <div class="side">
+              <div class="tabs"><span>Chat</span><span class="on">Queue <small>1</small></span></div>
+              <div class="q">
+                <div class="q-top"><strong>Maya</strong><span class="stack"><span class="pill pending">pending</span><span class="pill accepted">accepted</span></span></div>
+                <p>Also add a test for the lockout path</p>
+                <div class="q-act"><span class="b">Reject</span><span class="b main">Accept</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <section id="how" class="band">
+      <div class="wrap split">
+        <h2>Four steps, one command to start</h2>
+        <ol class="steps">
+          <li>
+            <h3>Start your agent through shareagent</h3>
+            <p>It starts its own relay and a public tunnel, prints an invite link and a private owner link, then waits for you.</p>
+          </li>
+          <li>
+            <h3>Send the invite link</h3>
+            <p>Anyone with the link lands on a waiting screen. They see nothing of your session yet.</p>
+          </li>
+          <li>
+            <h3>Admit or deny each person</h3>
+            <p>Every newcomer shows up in your Owner panel. Admitted people join as watchers and can replay what they missed.</p>
+          </li>
+          <li>
+            <h3>Accept the prompts you want</h3>
+            <p>People suggest prompts. You accept, edit, reject or reorder them, and accepted ones go to the agent one at a time.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="control" class="wrap block">
+      <h2>People can see, talk and suggest. They cannot type into your agent.</h2>
+      <dl class="facts">
+        <div><dt>Approval before anything</dt><dd>Each person is held at the door until you admit them. Denied and kicked people stay out for the session.</dd></div>
+        <div><dt>Roles per person</dt><dd>Watch, suggest or cowrite. Change them any time without restarting.</dd></div>
+        <div><dt>A prompt queue with order</dt><dd>Prompts wait their turn and are sent when the agent is idle, or immediately when you say so.</dd></div>
+        <div><dt>One driver at a time</dt><dd>You steer by default. Pass the seat to someone online, and take it back whenever you like.</dd></div>
+        <div><dt>Chat stays between people</dt><dd>Messages never reach the agent, so talking about a change cannot trigger one.</dd></div>
+        <div><dt>Files and live changes</dt><dd>A project tree and a changed-files list with diffs update as the agent edits. Git-ignored files and secrets are never shown.</dd></div>
+      </dl>
+    </section>
+
+    <section id="security" class="band">
+      <div class="wrap split">
+        <h2>Honest about what is shared</h2>
+        <div class="prose">
+          <p>People you admit can read your project files, except git-ignored files, <code>.env*</code>, keys and similar secrets. Start with <code>--no-files</code> to turn browsing off.</p>
+          <p>Accepted prompts run with your permissions on your machine, so raise a role only for people you trust. The relay has no accounts and no TLS of its own: use a tunnel or reverse proxy for HTTPS, and keep the owner link private.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="wrap block">
+      <h2>Install</h2>
+      <p class="sub">Python 3.11 or newer on macOS or Linux. A public link needs <code>cloudflared</code> or <code>ngrok</code> on your PATH; without either, the link works on your own machine only.</p>
+      <div class="code" role="group" aria-label="Install commands">
+        <pre><code>python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install .
+
+cd your-project
+shareagent claude</code></pre>
+        <button class="copy" data-copy-target="install">Copy</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <a class="brand" href="/" aria-label="shareagent home"><img src="/static/logo.svg" width="22" height="22" alt=""><span>shareagent</span></a>
+      <p>Share a live coding agent session through a link.</p>
+    </div>
+  </footer>
+  <script src="/static/landing.js" defer></script>
+</body>
+</html>
