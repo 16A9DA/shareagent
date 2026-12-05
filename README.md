@@ -18,9 +18,13 @@ Share a live coding-agent session through a link. Run `shareagent claude` instea
 Python 3.11 or newer on macOS or Linux (Windows needs WSL).
 
 ```
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-pip install -e .
+pip install .
 ```
+
+Run `shareagent` from any folder while the environment is active, or call `.venv/bin/shareagent` by its full path.
 
 A public link needs [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) or [ngrok](https://ngrok.com/download) on your PATH. Without either, the link works on your own machine only.
 
