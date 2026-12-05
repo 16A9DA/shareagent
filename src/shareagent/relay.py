@@ -1,82 +1,42 @@
 from __future__ import annotations
 
-import asyncio
-import contextlib
 import logging
+import time
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from shareagent import transport
 from shareagent.config import Config
-from shareagent.errors import InvalidMessage, ShareAgentError
+from shareagent.controller import Controller
+from shareagent.delivery import Clock
+from shareagent.errors import ShareAgentError
 from shareagent.hub import Room
-from shareagent.protocol import EventType, HostOutput, HostResize, parse_host_message
+from shareagent.protocol import OWNER_ID, validate_identity
 from shareagent.store import Store
 
 log = logging.getLogger("shareagent.relay")
 
 WEB_DIR = Path(__file__).parent / "web"
-CLOSE_REFUSED = 4401
-CLOSE_HOST_EXISTS = 4409
-CLOSE_OVERFLOW = 4408
 
 
 class Rooms:
-    def __init__(self, store: Store, cfg: Config) -> None:
-        self._store, self._cfg = store, cfg
-        self._rooms: dict[str, Room] = {}
+    def __init__(self, store: Store, cfg: Config, clock: Clock) -> None:
+        self._store, self._cfg, self._clock = store, cfg, clock
+        self._controllers: dict[str, Controller] = {}
 
-    def get(self, sid: str) -> Room:
-        if sid not in self._rooms:
-            self._rooms[sid] = Room(sid, self._store, self._cfg)
-        return self._rooms[sid]
-
-
-async def _host_sender(ws: WebSocket, room: Room) -> None:
-    while True:
-        await ws.send_json(await room.host_outbox.get())
+    def get(self, sid: str) -> Controller:
+        if sid not in self._controllers:
+            room = Room(sid, self._store, self._cfg)
+            self._controllers[sid] = Controller(room, self._store, self._cfg, self._clock)
+        return self._controllers[sid]
 
 
-async def _host_loop(ws: WebSocket, room: Room) -> None:
-    async for raw in ws.iter_text():
-        try:
-            msg = parse_host_message(raw, room.cfg)
-        except InvalidMessage as exc:
-            await ws.send_json({"kind": "error", "message": str(exc)})
-            continue
-        if isinstance(msg, HostOutput):
-            room.publish(EventType.OUTPUT, {"data": msg.data})
-        elif isinstance(msg, HostResize):
-            room.cols, room.rows = msg.cols, msg.rows
-            room.broadcast_state()
-
-
-def _set_host_online(room: Room, online: bool) -> None:
-    room.host_online = online
-    room.publish(EventType.SYSTEM, {"text": "host online" if online else "host offline"})
-    room.broadcast_state()
-
-
-async def _pump(ws: WebSocket, room: Room, after: int) -> None:
-    sub = room.subscribe()
-    try:
-        async for frame in room.frames(sub, after):
-            await ws.send_json(frame)
-        await ws.close(code=CLOSE_OVERFLOW)
-    finally:
-        room.unsubscribe(sub)
-
-
-async def _drain(ws: WebSocket) -> None:
-    async for _ in ws.iter_text():
-        pass
-
-
-def create_app(cfg: Config, store: Store) -> FastAPI:
+def create_app(cfg: Config, store: Store, clock: Clock = time.monotonic) -> FastAPI:
     app = FastAPI()
-    rooms = Rooms(store, cfg)
+    rooms = Rooms(store, cfg, clock)
     app.state.rooms = rooms
 
     @app.get("/s/{sid}")
@@ -96,39 +56,45 @@ def create_app(cfg: Config, store: Store) -> FastAPI:
         try:
             store.verify_host(sid, token)
         except ShareAgentError:
-            await ws.close(code=CLOSE_REFUSED)
+            await ws.close(code=transport.CLOSE_REFUSED)
             return
-        room = rooms.get(sid)
-        if room.host_online:
-            await ws.close(code=CLOSE_HOST_EXISTS)
+        ctl = rooms.get(sid)
+        if ctl.room.host_online:
+            await ws.close(code=transport.CLOSE_HOST_EXISTS)
             return
-        await ws.accept()
-        _set_host_online(room, True)
-        sender = asyncio.create_task(_host_sender(ws, room))
-        try:
-            await _host_loop(ws, room)
-        except WebSocketDisconnect:
-            log.info("host disconnected %s", sid)
-        finally:
-            sender.cancel()
-            _set_host_online(room, False)
+        await transport.host_session(ws, ctl)
 
+    # Browser identity: mid is the public member id, key proves ownership of
+    # it. The owner's browser skips both and presents the host token instead.
     @app.websocket("/ws/guest/{sid}")
-    async def guest_ws(ws: WebSocket, sid: str, secret: str = "", after: int = 0) -> None:
+    async def guest_ws(
+        ws: WebSocket,
+        sid: str,
+        secret: str = "",
+        owner_token: str = "",
+        mid: str = "",
+        key: str = "",
+        name: str = "",
+        after: int = 0,
+    ) -> None:
         try:
-            store.verify_guest(sid, secret)
+            if owner_token:
+                store.verify_host(sid, owner_token)
+            else:
+                store.verify_guest(sid, secret)
         except ShareAgentError:
-            await ws.close(code=CLOSE_REFUSED)
+            await ws.close(code=transport.CLOSE_REFUSED)
             return
-        await ws.accept()
-        pump = asyncio.create_task(_pump(ws, rooms.get(sid), max(after, 0)))
+        ctl = rooms.get(sid)
         try:
-            await _drain(ws)
-        except WebSocketDisconnect:
-            pass
-        finally:
-            pump.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await pump
+            if owner_token:
+                mid = OWNER_ID
+            else:
+                ident = validate_identity(mid, key, name)
+                ctl.join(*ident)
+        except ShareAgentError as exc:
+            await transport.refuse(ws, str(exc))
+            return
+        await transport.guest_session(ws, ctl, mid, max(after, 0))
 
     return app
