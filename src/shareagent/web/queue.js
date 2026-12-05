@@ -1,4 +1,4 @@
-import { clear, el } from "/static/dom.js";
+import { clear, clock, el } from "/static/dom.js";
 
 // In-progress edits survive re-renders caused by incoming frames.
 const drafts = new Map();
@@ -25,7 +25,7 @@ function editor(item, send, rerender) {
   reason.value = d.reason;
   const accept = () => send({ op: "queue_decide", item_id: item.id, decision: "accept", text: d.text, mode: d.mode });
   return el("div", { class: "edit" }, area, modeSelect(d.mode, (v) => (d.mode = v)),
-    el("button", { onclick: accept }, "Accept edited"), reason,
+    el("button", { class: "primary", onclick: accept }, "Accept edited"), reason,
     el("button", { onclick: () => send({ op: "queue_decide", item_id: item.id, decision: "reject", reason: d.reason || null }) }, "Reject"),
     el("button", { onclick: () => { open.delete(item.id); rerender(); } }, "Close"));
 }
@@ -33,17 +33,19 @@ function editor(item, send, rerender) {
 function driverButtons(item, send, rerender) {
   const move = (delta) => send({ op: "queue_reorder", item_id: item.id, position: Math.max(0, item.index + delta) });
   return el("div", { class: "row" },
-    el("button", { onclick: () => send({ op: "queue_decide", item_id: item.id, decision: "accept" }) }, "Accept"),
+    el("button", { class: "primary", onclick: () => send({ op: "queue_decide", item_id: item.id, decision: "accept" }) }, "Accept"),
     el("button", { onclick: () => send({ op: "queue_decide", item_id: item.id, decision: "reject" }) }, "Reject"),
     el("button", { onclick: () => { open.add(item.id); rerender(); } }, "Edit"),
     el("button", { onclick: () => move(-1) }, "Up"), el("button", { onclick: () => move(1) }, "Down"));
 }
 
 function itemView(item, ctx, rerender) {
-  const status = el("span", { class: `status ${item.status}` }, item.status + (item.reason ? `: ${item.reason}` : ""));
   const node = el("li", { class: "item" },
-    el("div", { class: "row" }, el("strong", {}, item.author), status, el("span", { class: "mode" }, item.mode === "now" ? "now" : "when idle")),
-    el("div", { class: "msg" }, item.text));
+    el("div", { class: "row" }, el("span", { class: "author" }, item.author), el("time", {}, clock(item.ts)),
+      el("span", { class: `pill ${item.status}` }, item.status)),
+    el("div", { class: "msg" }, item.text),
+    item.status === "rejected" && item.reason ? el("div", { class: "reason" }, `Reason: ${item.reason}`) : null,
+    el("span", { class: "mode" }, item.mode === "now" ? "send now" : "send when idle"));
   if (item.status !== "pending") return node;
   if (ctx.isDriver) node.append(open.has(item.id) ? editor(item, ctx.send, rerender) : driverButtons(item, ctx.send, rerender));
   if (item.authorId === ctx.myId) {

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header>
+  <header id="topbar">
     <strong>shareagent</strong>
     <span id="status" class="badge">connecting</span>
     <div id="people"></div>
@@ -32,12 +32,25 @@
       <div id="files-list"></div>
       <div id="changes-list" hidden></div>
     </aside>
-    <section id="terminal-panel">
-      <div id="banner" hidden>host offline</div>
-      <div id="terminal"></div>
-      <div id="viewer" hidden>
-        <header><strong id="viewer-title"></strong><button id="viewer-close">Back to terminal</button></header>
-        <div id="viewer-body"></div>
+    <section id="terminal-col">
+      <div id="titlebar">
+        <span class="prompt">&gt;_</span>
+        <span class="title">Agent terminal</span>
+        <span class="grow"></span>
+        <span id="host-state" class="host">host offline</span>
+      </div>
+      <div id="terminal-panel">
+        <div id="terminal"></div>
+        <div id="viewer" hidden>
+          <header><strong id="viewer-title"></strong><button id="viewer-close">Back to terminal</button></header>
+          <div id="viewer-body"></div>
+        </div>
+      </div>
+      <div id="statusbar">
+        <span id="run-dot" class="run-dot">●</span>
+        <span id="run-text">Waiting for the host</span>
+        <span class="grow"></span>
+        <button id="follow">↓&nbsp; Follow output</button>
       </div>
     </section>
     <aside id="sidebar">
@@ -50,12 +63,16 @@
         <form id="chat-form"><input id="chat-input" maxlength="500" placeholder="Message people" autocomplete="off"><button>Send</button></form>
       </div>
       <div id="queue-tab" hidden>
+        <p id="queue-guidance" class="hint"></p>
         <div id="auto-accept"></div>
         <div id="queue-list"></div>
         <form id="queue-form">
-          <textarea id="queue-input" maxlength="500" placeholder="Prompt for the agent"></textarea>
-          <select id="queue-mode"><option value="idle">when idle</option><option value="now">send now</option></select>
-          <button id="queue-submit">Queue prompt</button>
+          <textarea id="queue-input" maxlength="500" rows="2" placeholder="Suggest a prompt for the agent…"></textarea>
+          <div class="composer-row">
+            <span class="hint">⌘ Enter to submit</span>
+            <select id="queue-mode"><option value="idle">when idle</option><option value="now">send now</option></select>
+            <button id="queue-submit" class="primary">Submit</button>
+          </div>
         </form>
       </div>
       <section id="owner-panel" hidden><h3>Owner</h3><ul id="owner-list"></ul></section>
@@ -65,8 +82,8 @@
   <div id="waiting-gate" hidden><h2>Waiting for the host to let you in</h2><p>You will see the session as soon as you are admitted.</p></div>
   <form id="name-gate" hidden>
     <h2>Join session</h2>
-    <input id="name-input" maxlength="32" placeholder="Your name" required autocomplete="off">
-    <button>Join</button>
+    <input id="name-input" maxlength="32" placeholder="Your display name" required autocomplete="off">
+    <button class="primary">Join</button>
   </form>
   <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"
           integrity="sha384-/nfmYPUzWMS6v2atn8hbljz7NE0EI1iGx34lJaNzyVjWGDzMv+ciUZUeJpKA3Glc"

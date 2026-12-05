@@ -37,7 +37,7 @@ const FOLDERS = {
   queue_submitted: (s, e) =>
     s.queue.push({
       id: e.data.item_id, authorId: e.data.author_id, author: e.data.author,
-      text: e.data.text, mode: e.data.mode, status: "pending", reason: "",
+      text: e.data.text, mode: e.data.mode, status: "pending", reason: "", ts: e.ts,
     }),
   queue_decision: (s, e) => foldQueueDecision(s, e.seq, e.data),
   queue_sent: (s, e) => {

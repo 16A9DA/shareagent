@@ -33,6 +33,17 @@ const send = (message) => link && link.send(message);
 const fs = createFs(send);
 const files = createFilesPanel({ fs, root: $("files"), onError: (m) => toast(m) });
 let needFiles = true;
+let lastOutput = 0;
+const IDLE_MS = 3000;
+
+function updateHost() {
+  $("host-state").textContent = state.hostOnline ? "host online" : "host offline";
+  $("host-state").classList.toggle("online", state.hostOnline);
+  const running = state.hostOnline && Date.now() - lastOutput < IDLE_MS;
+  $("run-dot").classList.toggle("running", running);
+  $("run-text").textContent = !state.hostOnline ? "Host offline" : running ? "Running" : "Idle · waiting for input";
+}
+setInterval(updateHost, 1000);
 
 function toast(text) {
   $("toast").textContent = text;
@@ -58,7 +69,7 @@ function render() {
   const me = state.members.find((m) => m.id === myId) || { role: "watch" };
   const isDriver = state.driver === myId;
   const canQueue = isOwner || ["suggest", "cowrite"].includes(me.role);
-  $("banner").hidden = state.hostOnline;
+  updateHost();
   renderPeople($("people"), state.members, state.driver);
   renderDriverPicker($("driver-select"), state.members, state.driver);
   $("pass-driver").disabled = !isDriver || !$("driver-select").value;
@@ -66,10 +77,16 @@ function render() {
   $("pause").disabled = !isDriver;
   $("pause").textContent = state.paused ? "Resume delivery" : "Pause delivery";
   $("queue-submit").disabled = !canQueue;
-  $("queue-input").placeholder = canQueue ? "Prompt for the agent" : "Your role is watch-only";
+  $("queue-input").placeholder = canQueue ? "Suggest a prompt for the agent…" : "Your role is watch-only";
+  $("queue-input").disabled = !canQueue;
   renderChat($("chat-log"), state.chat);
   const pending = renderQueue($("queue-list"), state.queue, { myId, isDriver, send });
-  $("queue-count").textContent = pending ? `(${pending})` : "";
+  $("queue-count").textContent = pending ? String(pending) : "";
+  const live = state.queue.filter((i) => ["pending", "accepted"].includes(i.status));
+  const mine = live.filter((i) => i.authorId === myId).length;
+  $("queue-guidance").textContent = isDriver
+    ? `${pending} pending · ${live.length - pending} in the send list`
+    : `Your prompts · ${mine} of ${live.length} in the queue`;
   if (isDriver) renderAutoAccept($("auto-accept"), state.members, send);
   else $("auto-accept").replaceChildren();
   $("owner-panel").hidden = !isOwner;
@@ -100,7 +117,10 @@ function onFrame(frame) {
   }
   if (frame.kind === "fs") fs.handle(frame);
   if (frame.kind === "fs_changed") files.changed();
-  if (frame.kind === "event" && frame.type === "output") terminal.write(frame.data.data);
+  if (frame.kind === "event" && frame.type === "output") {
+    terminal.write(frame.data.data);
+    lastOutput = Date.now();
+  }
   else if (frame.kind === "state") terminal.resize(frame.cols, frame.rows);
   else if (frame.kind === "error") toast(frame.message);
   else if (frame.kind === "closed") toast(frame.reason);
@@ -124,6 +144,10 @@ function bindControls() {
     $("queue-input").value = "";
   };
   $("driver-select").onchange = render;
+  $("follow").onclick = () => terminal.scrollToBottom();
+  $("queue-input").onkeydown = (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("queue-form").requestSubmit();
+  };
   $("pass-driver").onclick = () => send({ op: "pass_driver", to: $("driver-select").value });
   $("reclaim").onclick = () => send({ op: "reclaim_driver" });
   $("pause").onclick = () => send({ op: "pause", paused: !state.paused });
