@@ -23,9 +23,22 @@
     </div>
   </header>
   <main>
+    <aside id="files">
+      <nav>
+        <button id="tab-files" class="active">Files</button>
+        <button id="tab-changes">Changes <span id="changes-count"></span></button>
+        <button id="files-refresh" title="Refresh">Refresh</button>
+      </nav>
+      <div id="files-list"></div>
+      <div id="changes-list" hidden></div>
+    </aside>
     <section id="terminal-panel">
       <div id="banner" hidden>host offline</div>
       <div id="terminal"></div>
+      <div id="viewer" hidden>
+        <header><strong id="viewer-title"></strong><button id="viewer-close">Back to terminal</button></header>
+        <div id="viewer-body"></div>
+      </div>
     </section>
     <aside id="sidebar">
       <nav>

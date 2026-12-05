@@ -5,6 +5,8 @@ import { renderChat } from "/static/chat.js";
 import { renderQueue } from "/static/queue.js";
 import { renderDriverPicker, renderPeople } from "/static/people.js";
 import { renderAutoAccept, renderOwner } from "/static/panels.js";
+import { createFs } from "/static/fs.js";
+import { createFilesPanel } from "/static/files.js";
 
 const $ = (id) => document.getElementById(id);
 const sessionId = location.pathname.split("/").pop();
@@ -28,6 +30,9 @@ const key = sessionStorage.getItem("sa:key");
 const myId = isOwner ? "owner" : mid;
 
 const send = (message) => link && link.send(message);
+const fs = createFs(send);
+const files = createFilesPanel({ fs, root: $("files"), onError: (m) => toast(m) });
+let needFiles = true;
 
 function toast(text) {
   $("toast").textContent = text;
@@ -36,6 +41,7 @@ function toast(text) {
 }
 
 function onStatus(status) {
+  if (status === "online") needFiles = true;
   $("status").textContent = status;
   $("status").className = `badge ${status}`;
 }
@@ -88,7 +94,12 @@ function noteWaiting() {
 
 function onFrame(frame) {
   if (frame.kind === "waiting") $("waiting-gate").hidden = false;
-  if (frame.kind === "state") $("waiting-gate").hidden = true;
+  if (frame.kind === "state") {
+    $("waiting-gate").hidden = true;
+    if (needFiles) { needFiles = false; files.refresh(); }
+  }
+  if (frame.kind === "fs") fs.handle(frame);
+  if (frame.kind === "fs_changed") files.changed();
   if (frame.kind === "event" && frame.type === "output") terminal.write(frame.data.data);
   else if (frame.kind === "state") terminal.resize(frame.cols, frame.rows);
   else if (frame.kind === "error") toast(frame.message);

@@ -8,6 +8,7 @@ Share a live coding-agent session through a link. Run `shareagent claude` instea
 - Approval before anyone joins: you admit or deny each person.
 - Roles per person: `watch`, `suggest`, `cowrite`. Change them any time.
 - Prompt queue: people propose prompts, the driver accepts, edits, rejects or reorders them, and accepted prompts are sent to the agent one at a time.
+- File browser and changes: a left panel shows your project files (git-ignored and secret files are hidden) and a VS Code style list of changed files with live diffs. It updates as the agent edits.
 - Chat between people that never reaches the agent.
 - Driver seat: one person steers at a time and can pass it to another online person. The owner can always take it back.
 - Owner controls: kick people, revoke the link, end the session.
@@ -45,10 +46,11 @@ Options:
 | `--public-url URL` | Use your own forwarded address in the invite link. |
 | `--port N` | Local port for the built-in relay (default: any free port). |
 | `--no-approval` | Let people in without approving each one. |
+| `--no-files` | Do not let people browse your project files. |
 | `--relay URL` | Use a separate relay instead of the built-in one. |
 
 Everything after the agent name is passed to the agent, for example `shareagent claude --resume`.
 
 ## Security
 
-Accepted prompts run with your permissions on your machine. People join as `watch`; raise a role only for people you trust. The relay has no accounts and no TLS of its own, so use a tunnel or reverse proxy for HTTPS, and keep the owner link private.
+People you admit can read your project files, except git-ignored files, `.env*`, keys and similar secrets. Use `--no-files` to turn that off. Accepted prompts run with your permissions on your machine. People join as `watch`; raise a role only for people you trust. The relay has no accounts and no TLS of its own, so use a tunnel or reverse proxy for HTTPS, and keep the owner link private.
