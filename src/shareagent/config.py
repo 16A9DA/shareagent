@@ -1,9 +1,3 @@
-# Central configuration.
-#
-# Every limit and tunable lives here so no module carries magic numbers. Each
-# value can be overridden with a SHAREAGENT_* environment variable; the dataclass
-# is frozen so a loaded config cannot drift while the process runs.
-
 from __future__ import annotations
 
 import os

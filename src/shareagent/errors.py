@@ -1,9 +1,3 @@
-# Exception types raised by shareagent.
-#
-# Each failure mode has its own type so the transport layer can map it to a
-# precise error message for the client instead of catching broad exceptions.
-
-
 # Base class for every expected failure; carries a client-safe message.
 class ShareAgentError(Exception):
     pass

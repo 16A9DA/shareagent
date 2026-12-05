@@ -1,12 +1,3 @@
-# SQLite storage: sessions, credential hashes, and the append-only event log.
-#
-# The log is the single source of truth for replay. Each session owns a counter,
-# and append bumps it and inserts the row in one transaction, so seq is strictly
-# increasing and gap-free at write time. Late joiners read from any seq.
-# Output events are trimmed to a byte budget, so replay may skip the seq values
-# of trimmed output; clients dedupe by seq and never assume contiguity.
-# Credentials are stored only as SHA-256 digests and compared in constant time.
-
 from __future__ import annotations
 
 import hashlib

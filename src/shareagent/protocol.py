@@ -1,11 +1,3 @@
-# Wire protocol: enums and validated inbound message models.
-#
-# Every byte that crosses the WebSocket is untrusted. Parsing into typed models
-# at the boundary lets the rest of the code trust its inputs, and enums make
-# invalid roles, statuses, and event types unrepresentable.
-# parse_guest_message and parse_host_message are the only entry points; they
-# raise InvalidMessage and never return partially valid data.
-
 from __future__ import annotations
 
 import base64
