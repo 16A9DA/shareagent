@@ -33,6 +33,11 @@ class Config:
     replay_page_size: int = 500
     delivery_tick_seconds: float = 0.25
     require_approval: bool = True
+    max_host_frame_bytes: int = 1024 * 1024
+    fs_max_bytes: int = 100_000
+    fs_max_entries: int = 5000
+    fs_poll_seconds: float = 2.0
+    fs_inflight_per_member: int = 8
 
     @classmethod
     def from_env(cls) -> Config:
@@ -50,4 +55,9 @@ class Config:
             replay_page_size=_env_int("REPLAY_PAGE", base.replay_page_size),
             delivery_tick_seconds=_env_float("TICK_SECONDS", base.delivery_tick_seconds),
             require_approval=_env_bool("APPROVAL", base.require_approval),
+            max_host_frame_bytes=_env_int("MAX_HOST_FRAME", base.max_host_frame_bytes),
+            fs_max_bytes=_env_int("FS_MAX_BYTES", base.fs_max_bytes),
+            fs_max_entries=_env_int("FS_MAX_ENTRIES", base.fs_max_entries),
+            fs_poll_seconds=_env_float("FS_POLL_SECONDS", base.fs_poll_seconds),
+            fs_inflight_per_member=_env_int("FS_INFLIGHT", base.fs_inflight_per_member),
         )

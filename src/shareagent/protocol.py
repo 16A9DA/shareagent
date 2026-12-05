@@ -149,6 +149,25 @@ class EndSession(_Msg):
     op: Literal["end_session"]
 
 
+class FsRequest(_Msg):
+    op: Literal["fs"]
+    req: int = Field(ge=1, le=2_000_000_000)
+    action: Literal["list", "changes", "read", "diff"]
+    path: str | None = Field(default=None, min_length=1, max_length=1024)
+
+
+class HostFsReply(_Msg):
+    op: Literal["fs_reply"]
+    req: str = Field(pattern=r"^[0-9a-z]{1,64}\|[0-9]{1,10}$")
+    ok: bool
+    data: Any = None
+    error: str | None = Field(default=None, max_length=300)
+
+
+class HostFsChanged(_Msg):
+    op: Literal["fs_changed"]
+
+
 class HostOutput(_Msg):
     op: Literal["output"]
     data: str = Field(min_length=1)
@@ -173,19 +192,20 @@ GuestMessage = (
     | SetRole
     | SetAutoAccept
     | Kick
+    | FsRequest
     | Admit
     | Deny
     | Revoke
     | EndSession
 )
-HostMessage = HostOutput | HostResize
+HostMessage = HostOutput | HostResize | HostFsReply | HostFsChanged
 
 _GUEST = TypeAdapter(Annotated[GuestMessage, Field(discriminator="op")])
 _HOST = TypeAdapter(Annotated[HostMessage, Field(discriminator="op")])
 
 
-def _load(raw: str | bytes, adapter: TypeAdapter[Any], cfg: Config) -> Any:
-    if len(raw) > cfg.max_ws_frame_bytes:
+def _load(raw: str | bytes, adapter: TypeAdapter[Any], limit: int, max_text: int) -> Any:
+    if len(raw) > limit:
         raise InvalidMessage("message too large")
     try:
         msg = adapter.validate_python(json.loads(raw))
@@ -193,20 +213,20 @@ def _load(raw: str | bytes, adapter: TypeAdapter[Any], cfg: Config) -> Any:
         raise InvalidMessage("malformed message") from exc
     for field in ("text", "reason"):
         value = getattr(msg, field, None)
-        if value is not None and len(value) > cfg.max_text_chars:
-            raise InvalidMessage(f"{field} exceeds {cfg.max_text_chars} chars")
+        if value is not None and len(value) > max_text:
+            raise InvalidMessage(f"{field} exceeds {max_text} chars")
     return msg
 
 
 def parse_guest_message(raw: str | bytes, cfg: Config) -> GuestMessage:
-    msg: GuestMessage = _load(raw, _GUEST, cfg)
+    msg: GuestMessage = _load(raw, _GUEST, cfg.max_ws_frame_bytes, cfg.max_text_chars)
     if isinstance(msg, DirectInput) and len(msg.data.encode()) > cfg.max_input_bytes:
         raise InvalidMessage("input too large")
     return msg
 
 
 def parse_host_message(raw: str | bytes, cfg: Config) -> HostMessage:
-    msg: HostMessage = _load(raw, _HOST, cfg)
+    msg: HostMessage = _load(raw, _HOST, cfg.max_host_frame_bytes, cfg.max_text_chars)
     if isinstance(msg, HostOutput):
         try:
             base64.b64decode(msg.data, validate=True)
