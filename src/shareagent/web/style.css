@@ -60,3 +60,55 @@ main { flex: 1; display: flex; min-height: 0; }
 
 .badge.online { color: var(--ok); }
 .badge.refused { color: var(--bad); }
+
+header { flex-wrap: wrap; }
+#people { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; }
+.actions { display: flex; gap: 6px; align-items: center; }
+
+.person { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px;
+  border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.person.on .dot { background: var(--ok); }
+.role { font-style: normal; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+.role.driver { color: #d29922; }
+
+button, select, input, textarea {
+  background: var(--bg); color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 9px; font: inherit;
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+#sidebar { width: 360px; display: flex; flex-direction: column; background: var(--panel);
+  border-left: 1px solid var(--line); min-height: 0; }
+#sidebar nav { display: flex; border-bottom: 1px solid var(--line); }
+#sidebar nav button { flex: 1; border: 0; border-radius: 0; background: none; padding: 10px; }
+#sidebar nav button.active { border-bottom: 2px solid var(--ok); }
+#chat-tab, #queue-tab { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 10px; gap: 8px; }
+#chat-tab[hidden], #queue-tab[hidden], #banner[hidden], #toast[hidden], #name-gate[hidden] { display: none; }
+#chat-log { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0; }
+#chat-log li { margin-bottom: 8px; }
+#chat-log .who { font-weight: 600; margin-right: 8px; }
+#chat-log time, #chat-log .sys { color: var(--muted); font-size: 12px; }
+.msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+form { display: flex; gap: 6px; }
+#chat-input { flex: 1; }
+#queue-form { flex-direction: column; }
+#queue-list { flex: 1; overflow: auto; }
+#queue-list ol { list-style: none; margin: 0 0 12px; padding: 0; }
+.item { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.edit { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.status { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: var(--line); }
+.status.sent, .status.accepted { color: var(--ok); }
+.status.rejected { color: var(--bad); }
+.mode { color: var(--muted); font-size: 12px; }
+#owner-panel { border-top: 1px solid var(--line); padding: 10px; }
+#owner-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+  background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; }
+#name-gate { position: fixed; inset: 0; z-index: 20; background: rgba(15, 17, 21, 0.95);
+  flex-direction: column; align-items: center; justify-content: center; }
+#name-gate:not([hidden]) { display: flex; }

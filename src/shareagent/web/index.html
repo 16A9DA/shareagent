@@ -13,13 +13,47 @@
   <header>
     <strong>shareagent</strong>
     <span id="status" class="badge">connecting</span>
+    <div id="people"></div>
+    <div class="actions">
+      <select id="driver-select"></select>
+      <button id="pass-driver" disabled>Pass driver</button>
+      <button id="reclaim" hidden>Reclaim driver</button>
+      <button id="copy-invite">Copy invite</button>
+      <button id="pause" disabled>Pause delivery</button>
+    </div>
   </header>
   <main>
     <section id="terminal-panel">
       <div id="banner" hidden>host offline</div>
       <div id="terminal"></div>
     </section>
+    <aside id="sidebar">
+      <nav>
+        <button id="tab-chat" class="active">Chat</button>
+        <button id="tab-queue">Queue <span id="queue-count"></span></button>
+      </nav>
+      <div id="chat-tab">
+        <ol id="chat-log"></ol>
+        <form id="chat-form"><input id="chat-input" maxlength="500" placeholder="Message people" autocomplete="off"><button>Send</button></form>
+      </div>
+      <div id="queue-tab" hidden>
+        <div id="auto-accept"></div>
+        <div id="queue-list"></div>
+        <form id="queue-form">
+          <textarea id="queue-input" maxlength="500" placeholder="Prompt for the agent"></textarea>
+          <select id="queue-mode"><option value="idle">when idle</option><option value="now">send now</option></select>
+          <button id="queue-submit">Queue prompt</button>
+        </form>
+      </div>
+      <section id="owner-panel" hidden><h3>Owner</h3><ul id="owner-list"></ul></section>
+    </aside>
   </main>
+  <div id="toast" hidden></div>
+  <form id="name-gate" hidden>
+    <h2>Join session</h2>
+    <input id="name-input" maxlength="32" placeholder="Your name" required autocomplete="off">
+    <button>Join</button>
+  </form>
   <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"
           integrity="sha384-/nfmYPUzWMS6v2atn8hbljz7NE0EI1iGx34lJaNzyVjWGDzMv+ciUZUeJpKA3Glc"
           crossorigin="anonymous"></script>

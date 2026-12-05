@@ -1,4 +1,4 @@
-const REFUSED = 4401;
+const NO_RETRY = new Set([4401, 4403, 4410]);
 const MAX_BACKOFF_MS = 10000;
 
 // Opens a guest socket and keeps it open. Every reconnect asks for events
@@ -24,8 +24,8 @@ export function connect({ buildUrl, onFrame, onStatus }) {
       onFrame(frame);
     };
     ws.onclose = (e) => {
-      if (e.code === REFUSED) {
-        onStatus("refused");
+      if (NO_RETRY.has(e.code)) {
+        onStatus(e.code === 4410 ? "ended" : "refused");
         return;
       }
       onStatus("reconnecting");
