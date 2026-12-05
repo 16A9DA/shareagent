@@ -3,8 +3,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from shareagent.config import Config
 from shareagent.errors import InvalidMessage, ShareAgentError
@@ -14,6 +17,7 @@ from shareagent.store import Store
 
 log = logging.getLogger("shareagent.relay")
 
+WEB_DIR = Path(__file__).parent / "web"
 CLOSE_REFUSED = 4401
 CLOSE_HOST_EXISTS = 4409
 CLOSE_OVERFLOW = 4408
@@ -74,6 +78,12 @@ def create_app(cfg: Config, store: Store) -> FastAPI:
     app = FastAPI()
     rooms = Rooms(store, cfg)
     app.state.rooms = rooms
+
+    @app.get("/s/{sid}")
+    def page(sid: str) -> FileResponse:
+        return FileResponse(WEB_DIR / "index.html")
+
+    app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
     @app.post("/api/sessions")
     def create_session() -> dict[str, str]:
