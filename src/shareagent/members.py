@@ -19,6 +19,7 @@ class Member:
     key_hash: str
     role: MemberRole = MemberRole.WATCH
     auto_accept: bool = False
+    admitted: bool = True
     connections: int = 0
 
     @property
@@ -48,7 +49,7 @@ class Members:
         return self._guests[mid]
 
     def _online_guests(self) -> int:
-        return sum(1 for g in self._guests.values() if g.online)
+        return sum(1 for g in self._guests.values() if g.online and g.admitted)
 
     # The owner occupies one of the online slots, so guests get cap - 1. A
     # refused newcomer is never added to the roster.
@@ -58,10 +59,11 @@ class Members:
         member = self._guests.get(mid)
         if member is not None and not hmac.compare_digest(member.key_hash, _hash(key)):
             raise BadCredentials("member key mismatch")
-        if (member is None or not member.online) and self._room_is_full():
+        admitted = member.admitted if member else not self._cfg.require_approval
+        if admitted and (member is None or not member.online) and self._room_is_full():
             raise RoomFull("room is full")
         if member is None:
-            member = self._guests[mid] = Member(mid, name, _hash(key))
+            member = self._guests[mid] = Member(mid, name, _hash(key), admitted=admitted)
         member.name = name
         member.connections += 1
         return member
@@ -77,9 +79,23 @@ class Members:
         member.connections = max(0, member.connections - 1)
         if member.online:
             return False
+        if not member.admitted:
+            del self._guests[mid]
+            return False
         if self.driver_id == mid:
             self.driver_id = OWNER_ID
         return True
+
+    def admit(self, target: str) -> Member:
+        member = self.get(target)
+        if not member.admitted:
+            if self._room_is_full():
+                raise RoomFull("room is full")
+            member.admitted = True
+        return member
+
+    def is_admitted(self, mid: str) -> bool:
+        return mid == OWNER_ID or self.get(mid).admitted
 
     def require_owner(self, mid: str) -> None:
         if mid != OWNER_ID:
@@ -114,7 +130,7 @@ class Members:
         self.require_driver(by)
         if to == by:
             raise PermissionDenied("already the driver")
-        if to != OWNER_ID and not self.get(to).online:
+        if to != OWNER_ID and not (self.get(to).online and self.get(to).admitted):
             raise UnknownTarget("target is not online")
         self.driver_id = to
 
@@ -123,13 +139,20 @@ class Members:
         self.driver_id = OWNER_ID
 
     def snapshot(self, host_online: bool) -> list[dict[str, Any]]:
-        owner = {"id": OWNER_ID, "name": OWNER_NAME, "role": "owner", "online": host_online}
+        owner = {
+            "id": OWNER_ID,
+            "name": OWNER_NAME,
+            "role": "owner",
+            "online": host_online,
+            "admitted": True,
+        }
         guests = [
             {
                 "id": g.id,
                 "name": g.name,
                 "role": g.role.value,
-                "online": g.online,
+                "online": g.online and g.admitted,
+                "admitted": g.admitted,
                 "auto_accept": g.auto_accept,
             }
             for g in self._guests.values()

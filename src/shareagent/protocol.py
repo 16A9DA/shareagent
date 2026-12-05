@@ -131,6 +131,16 @@ class Kick(_Msg):
     member_id: _ID
 
 
+class Admit(_Msg):
+    op: Literal["admit"]
+    member_id: _ID
+
+
+class Deny(_Msg):
+    op: Literal["deny"]
+    member_id: _ID
+
+
 class Revoke(_Msg):
     op: Literal["revoke"]
 
@@ -163,6 +173,8 @@ GuestMessage = (
     | SetRole
     | SetAutoAccept
     | Kick
+    | Admit
+    | Deny
     | Revoke
     | EndSession
 )
