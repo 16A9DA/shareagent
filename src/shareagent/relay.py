@@ -98,3 +98,8 @@ def create_app(cfg: Config, store: Store, clock: Clock = time.monotonic) -> Fast
         await transport.guest_session(ws, ctl, mid, max(after, 0))
 
     return app
+
+
+def app_from_env() -> FastAPI:
+    cfg = Config.from_env()
+    return create_app(cfg, Store(cfg.db_path, cfg.output_retention_bytes))
