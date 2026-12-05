@@ -39,6 +39,13 @@ class Decision(StrEnum):
     REJECT = "reject"
 
 
+class QueueAction(StrEnum):
+    ACCEPT = "accept"
+    REJECT = "reject"
+    WITHDRAW = "withdraw"
+    REORDER = "reorder"
+
+
 class EventType(StrEnum):
     OUTPUT = "output"
     CHAT = "chat"
@@ -194,3 +201,19 @@ def parse_host_message(raw: str | bytes, cfg: Config) -> HostMessage:
         except (binascii.Error, ValueError) as exc:
             raise InvalidMessage("output is not valid base64") from exc
     return msg
+
+
+_IDENT = TypeAdapter(Annotated[str, Field(pattern=r"^[0-9a-z]{8,64}$")])
+NAME_MAX = 32
+
+
+# Guest identity arrives in the URL: a public id, a private key proving
+# ownership of that id, and a display name. All three are checked here.
+def validate_identity(mid: str, key: str, name: str) -> tuple[str, str, str]:
+    try:
+        _IDENT.validate_python(mid)
+        _IDENT.validate_python(key)
+    except ValidationError as exc:
+        raise InvalidMessage("bad member id or key") from exc
+    clean = " ".join(name.split())[:NAME_MAX] or f"guest-{mid[:4]}"
+    return mid, key, clean
