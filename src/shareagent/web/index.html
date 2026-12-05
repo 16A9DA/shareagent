@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>shareagent</title>
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css"
         integrity="sha384-LJcOxlx9IMbNXDqJ2axpfEQKkAYbFjJfhXexLfiRJhjDU81mzgkiQq8rkV0j6dVh"
         crossorigin="anonymous">
@@ -11,14 +14,14 @@
 </head>
 <body>
   <header id="topbar">
-    <strong>shareagent</strong>
+    <a id="brand" href="/" aria-label="shareagent"><img src="/static/logo.svg" width="24" height="24" alt=""><span>shareagent</span></a>
     <span id="status" class="badge">connecting</span>
     <div id="people"></div>
     <div class="actions">
       <select id="driver-select"></select>
       <button id="pass-driver" disabled>Pass driver</button>
       <button id="reclaim" hidden>Reclaim driver</button>
-      <button id="copy-invite">Copy invite</button>
+      <button id="copy-invite">Copy invite link</button>
       <button id="pause" disabled>Pause delivery</button>
     </div>
   </header>
@@ -54,12 +57,12 @@
       </div>
     </section>
     <aside id="sidebar">
-      <nav>
-        <button id="tab-chat" class="active">Chat</button>
-        <button id="tab-queue">Queue <span id="queue-count"></span></button>
+      <nav role="tablist">
+        <button id="tab-chat" role="tab" aria-selected="true" class="active">Chat</button>
+        <button id="tab-queue" role="tab" aria-selected="false">Queue <span id="queue-count"></span></button>
       </nav>
       <div id="chat-tab">
-        <ol id="chat-log"></ol>
+        <ol id="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></ol>
         <form id="chat-form"><input id="chat-input" maxlength="500" placeholder="Message people" autocomplete="off"><button>Send</button></form>
       </div>
       <div id="queue-tab" hidden>
@@ -78,10 +81,12 @@
       <section id="owner-panel" hidden><h3>Owner</h3><ul id="owner-list"></ul></section>
     </aside>
   </main>
-  <div id="toast" hidden></div>
-  <div id="waiting-gate" hidden><h2>Waiting for the host to let you in</h2><p>You will see the session as soon as you are admitted.</p></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <div id="waiting-gate" hidden><img src="/static/logo.svg" width="48" height="48" alt=""><h2>Waiting for the host to let you in</h2><p>You will see the session as soon as you are admitted.</p></div>
   <form id="name-gate" hidden>
+    <img src="/static/logo.svg" width="48" height="48" alt="">
     <h2>Join session</h2>
+    <p class="hint">Choose the name other people will see.</p>
     <input id="name-input" maxlength="32" placeholder="Your display name" required autocomplete="off">
     <button class="primary">Join</button>
   </form>
