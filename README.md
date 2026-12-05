@@ -28,6 +28,8 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
+If `import shareagent` fails right after `pip install -e .` on macOS, the editable-install `.pth` file got the `hidden` flag, which Python ignores. Run `chflags nohidden .venv/lib/python*/site-packages/*.pth`.
+
 ## Demo (three tabs)
 
 1. Terminal A, start the relay: `uvicorn shareagent.relay:app_from_env --factory --port 8000`
