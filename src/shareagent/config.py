@@ -14,7 +14,6 @@ def _env_float(name: str, default: float) -> float:
     return default if raw is None else float(raw)
 
 
-# Immutable settings for the relay and wrapper.
 @dataclass(frozen=True)
 class Config:
     max_online_members: int = 5
@@ -28,7 +27,6 @@ class Config:
     max_ws_frame_bytes: int = 256 * 1024
     replay_page_size: int = 500
 
-    # Builds a Config, applying SHAREAGENT_* overrides to the defaults.
     @classmethod
     def from_env(cls) -> Config:
         base = cls()

@@ -28,7 +28,6 @@ CREATE TABLE IF NOT EXISTS events (
 """
 
 
-# One persisted log entry.
 @dataclass(frozen=True)
 class Event:
     seq: int
@@ -36,7 +35,6 @@ class Event:
     ts: float
     data: dict[str, Any]
 
-    # Returns the JSON-ready frame sent to browsers.
     def to_wire(self) -> dict[str, Any]:
         return {
             "kind": "event",
@@ -51,7 +49,6 @@ def _digest(secret: str) -> str:
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
-# SQLite-backed session and event storage with an injected clock.
 class Store:
     def __init__(self, path: str, retention_bytes: int, clock: Clock = time.time) -> None:
         self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
@@ -83,7 +80,6 @@ class Store:
             raise UnknownSession("unknown session")
         return row  # type: ignore[no-any-return]
 
-    # Raises BadCredentials unless token matches the session host token.
     def verify_host(self, sid: str, token: str) -> None:
         host_hash, _, _, _, ended = self._row(sid)
         if not hmac.compare_digest(host_hash, _digest(token)):
@@ -91,7 +87,6 @@ class Store:
         if ended:
             raise LinkRevoked("session ended")
 
-    # Raises unless the secret matches and the link is live (not revoked, expired, or ended).
     def verify_guest(self, sid: str, secret: str) -> None:
         _, guest_hash, expires_at, revoked, ended = self._row(sid)
         if not hmac.compare_digest(guest_hash, _digest(secret)):
@@ -99,11 +94,9 @@ class Store:
         if revoked or ended or self._clock() >= expires_at:
             raise LinkRevoked("invite is revoked, expired, or the session ended")
 
-    # Invalidates the invite link.
     def revoke(self, sid: str) -> None:
         self._db.execute("UPDATE sessions SET revoked=1 WHERE id=?", (sid,))
 
-    # Marks the session ended.
     def end(self, sid: str) -> None:
         self._db.execute("UPDATE sessions SET ended=1 WHERE id=?", (sid,))
 
