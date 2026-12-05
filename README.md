@@ -19,6 +19,12 @@ Roles: the owner is the wrapper (kick, set roles, revoke, end, reclaim driver). 
 
 Limits: 5 online people, 500-character messages, last 2 MB of output kept for replay.
 
+## Design notes
+
+- Replay: each session has an append-only log with a strictly increasing `seq`, assigned in one SQLite transaction. A client subscribes first, then reads history after `after=<seq>`, then tails live and drops anything at or below the last seq it sent, so nothing is missed or repeated. Output is trimmed to 2 MB, so replay can skip seqs; clients dedupe and never assume contiguity.
+- Queue: pending items wait for a decision. Accepting appends to a send list and only its head is ever delivered, one prompt at a time, as text plus a carriage return. An idle-mode head holds back later items. A delivered prompt counts as output so back-to-back idle prompts are spaced out.
+- Roles and identity: guests join as `watch`. The owner is the wrapper's token and is never a stored member. Guests hold a public id plus a private key, so seeing an id in the roster does not allow impersonation. Kicked ids stay blocked for the session.
+
 ## Install
 
 Python 3.11+ on macOS or Linux. Windows needs WSL because the wrapper uses `pty`.
