@@ -80,7 +80,7 @@ function render() {
   $("queue-input").placeholder = canQueue ? "Suggest a prompt for the agent…" : "Your role is watch-only";
   $("queue-input").disabled = !canQueue;
   renderChat($("chat-log"), state.chat);
-  const pending = renderQueue($("queue-list"), state.queue, { myId, isDriver, send });
+  const pending = renderQueue($("queue-list"), state.queue, { myId, isDriver, send, canQueue });
   $("queue-count").textContent = pending ? String(pending) : "";
   const live = state.queue.filter((i) => ["pending", "accepted"].includes(i.status));
   const mine = live.filter((i) => i.authorId === myId).length;
@@ -160,8 +160,10 @@ function bindControls() {
 function showTab(name) {
   $("chat-tab").hidden = name !== "chat";
   $("queue-tab").hidden = name !== "queue";
-  $("tab-chat").classList.toggle("active", name === "chat");
-  $("tab-queue").classList.toggle("active", name === "queue");
+  for (const tab of ["chat", "queue"]) {
+    $(`tab-${tab}`).classList.toggle("active", name === tab);
+    $(`tab-${tab}`).setAttribute("aria-selected", String(name === tab));
+  }
 }
 
 function start() {

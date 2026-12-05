@@ -57,7 +57,8 @@ export function createFilesPanel({ fs, root, onError }) {
     $("#changes-count").textContent = state.changes.length ? `(${state.changes.length})` : "";
     $("#files-list").hidden = state.tab !== "files";
     $("#changes-list").hidden = state.tab !== "changes";
-    clear($("#files-list")).append(renderNode(buildTree(state.files), ""));
+    clear($("#files-list")).append(
+      state.files.length ? renderNode(buildTree(state.files), "") : el("p", { class: "empty" }, "No files to show."));
     clear($("#changes-list")).append(
       ...state.changes.map((c) => el("div", { class: "file", onclick: () => openDiff(c.path) },
         el("span", {}, c.path), statusBadge(c.status))),
@@ -106,6 +107,9 @@ export function createFilesPanel({ fs, root, onError }) {
   $("#tab-changes").onclick = () => { state.tab = "changes"; render(); };
   $("#viewer-close").onclick = () => { $("#viewer").hidden = true; state.viewing = null; };
   $("#files-refresh").onclick = refresh;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("#viewer").hidden) $("#viewer-close").click();
+  });
   let timer = null;
   return {
     refresh,

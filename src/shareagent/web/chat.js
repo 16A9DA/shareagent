@@ -3,6 +3,7 @@ import { clear, clock, el } from "/static/dom.js";
 export function renderChat(log, lines) {
   const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
   clear(log);
+  if (!lines.length) log.append(el("li", { class: "empty" }, "No messages yet. Say hello to the people here."));
   for (const line of lines) {
     if (line.kind === "system") {
       log.append(el("li", { class: "sys" }, `${clock(line.ts)}  ${line.text}`));

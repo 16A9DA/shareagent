@@ -68,5 +68,9 @@ export function renderQueue(list, queue, ctx) {
   clear(list).append(
     section("Pending", pending, ctx, rerender), section("Send list", accepted, ctx, rerender),
     section("History", done, ctx, rerender));
+  if (!queue.length) {
+    list.append(el("p", { class: "empty" },
+      ctx.canQueue ? "No prompts yet. Suggest one below." : "No prompts yet. Ask the owner for suggest access to propose one."));
+  }
   return pending.length;
 }
