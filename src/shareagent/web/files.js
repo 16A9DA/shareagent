@@ -30,7 +30,9 @@ function diffLines(text) {
 // Left panel: project files and a VS Code style list of changes. Everything
 // shown comes from the host, which already hides ignored and secret files.
 export function createFilesPanel({ fs, root, onError }) {
-  const $ = (sel) => root.querySelector(sel);
+  // The viewer sits in the terminal area, outside the left panel, so ids are
+  // resolved against the whole document.
+  const $ = (sel) => document.querySelector(sel);
   const state = { files: [], changes: [], tab: "files", viewing: null };
   const openDirs = new Set();
 
