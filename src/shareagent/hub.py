@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 from shareagent.config import Config
@@ -12,8 +12,9 @@ Frame = dict[str, Any]
 
 
 class Subscriber:
-    def __init__(self, limit: int) -> None:
+    def __init__(self, limit: int, member_id: str | None) -> None:
         self.queue: asyncio.Queue[Frame] = asyncio.Queue(maxsize=limit)
+        self.member_id = member_id
         self.overflowed = False
 
 
@@ -29,9 +30,10 @@ class Room:
         self._store = store
         self._subs: set[Subscriber] = set()
         self.host_outbox: asyncio.Queue[Frame] = asyncio.Queue()
+        self.state_extra: Callable[[], Frame] = dict
 
-    def subscribe(self) -> Subscriber:
-        sub = Subscriber(self.QUEUE_LIMIT)
+    def subscribe(self, member_id: str | None = None) -> Subscriber:
+        sub = Subscriber(self.QUEUE_LIMIT, member_id)
         self._subs.add(sub)
         return sub
 
@@ -54,19 +56,31 @@ class Room:
             "host_online": self.host_online,
             "cols": self.cols,
             "rows": self.rows,
+            **self.state_extra(),
         }
 
     def broadcast_state(self) -> None:
         self._broadcast(self.state())
 
+    # Ends the stream of one member's connections (or everyone's when member_id
+    # is None) after delivering a closed frame that carries the reason.
+    def close_streams(self, reason: str, member_id: str | None = None) -> None:
+        frame = {"kind": "closed", "reason": reason}
+        for sub in self._subs:
+            if member_id is None or sub.member_id == member_id:
+                self._offer(sub, frame)
+
     # A subscriber whose queue is full is flagged instead of blocking the
     # publisher; the transport closes it and the client reconnects from lastSeq.
     def _broadcast(self, frame: Frame) -> None:
         for sub in self._subs:
-            try:
-                sub.queue.put_nowait(frame)
-            except asyncio.QueueFull:
-                sub.overflowed = True
+            self._offer(sub, frame)
+
+    def _offer(self, sub: Subscriber, frame: Frame) -> None:
+        try:
+            sub.queue.put_nowait(frame)
+        except asyncio.QueueFull:
+            sub.overflowed = True
 
     # The subscriber must already be registered: history is read after
     # subscribing, and queued events at or below the last replayed seq are
@@ -88,3 +102,5 @@ class Room:
                     continue
                 last = frame["seq"]
             yield frame
+            if frame["kind"] == "closed":
+                return

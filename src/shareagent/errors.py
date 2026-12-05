@@ -32,3 +32,7 @@ class UnknownTarget(ShareAgentError):
 
 class InvalidTransition(ShareAgentError):
     pass
+
+
+class HostOffline(ShareAgentError):
+    pass
