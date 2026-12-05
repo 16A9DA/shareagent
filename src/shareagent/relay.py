@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, Request, Response, WebSocket
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -20,6 +21,20 @@ from shareagent.store import Store
 log = logging.getLogger("shareagent.relay")
 
 WEB_DIR = Path(__file__).parent / "web"
+CDN = "https://cdn.jsdelivr.net"
+# xterm.js comes from the CDN with integrity hashes; everything else is served
+# by the relay itself. xterm sets inline styles, hence style-src 'unsafe-inline'.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        f"default-src 'self'; script-src 'self' {CDN}; style-src 'self' 'unsafe-inline' {CDN}; "
+        "img-src 'self' data:; connect-src 'self' ws: wss:; font-src 'self' data:; "
+        "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
 
 
 class Rooms:
@@ -40,6 +55,15 @@ def create_app(
     app = FastAPI()
     rooms = Rooms(store, cfg, clock)
     app.state.rooms = rooms
+
+    @app.middleware("http")
+    async def security_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        return response
 
     @app.get("/s/{sid}")
     def page(sid: str) -> FileResponse:
