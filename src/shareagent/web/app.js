@@ -11,6 +11,7 @@ const sessionId = location.pathname.split("/").pop();
 const params = new URLSearchParams(location.hash.slice(1));
 const secret = params.get("secret") || "";
 const ownerToken = params.get("owner") || "";
+const publicUrl = params.get("public") || location.origin;
 const isOwner = ownerToken !== "";
 const state = createState();
 const terminal = createTerminal($("terminal"));
@@ -78,12 +79,24 @@ function scheduleRender() {
   requestAnimationFrame(() => { scheduled = false; render(); });
 }
 
+let lastWaiting = 0;
+function noteWaiting() {
+  const waiting = state.members.filter((m) => m.admitted === false);
+  if (isOwner && waiting.length > lastWaiting) toast(`${waiting.at(-1).name} wants to join`);
+  lastWaiting = waiting.length;
+}
+
 function onFrame(frame) {
+  if (frame.kind === "waiting") $("waiting-gate").hidden = false;
+  if (frame.kind === "state") $("waiting-gate").hidden = true;
   if (frame.kind === "event" && frame.type === "output") terminal.write(frame.data.data);
   else if (frame.kind === "state") terminal.resize(frame.cols, frame.rows);
   else if (frame.kind === "error") toast(frame.message);
   else if (frame.kind === "closed") toast(frame.reason);
-  if (applyFrame(state, frame)) scheduleRender();
+  if (applyFrame(state, frame)) {
+    noteWaiting();
+    scheduleRender();
+  }
 }
 
 function bindControls() {
@@ -104,7 +117,7 @@ function bindControls() {
   $("reclaim").onclick = () => send({ op: "reclaim_driver" });
   $("pause").onclick = () => send({ op: "pause", paused: !state.paused });
   $("copy-invite").onclick = () => {
-    const url = `${location.origin}/s/${sessionId}#secret=${secret}`;
+    const url = `${publicUrl}/s/${sessionId}#secret=${secret}`;
     navigator.clipboard.writeText(url).then(() => toast("Invite copied"), () => toast(url));
   };
 }

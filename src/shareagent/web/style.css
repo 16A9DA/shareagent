@@ -112,3 +112,8 @@ form { display: flex; gap: 6px; }
 #name-gate { position: fixed; inset: 0; z-index: 20; background: rgba(15, 17, 21, 0.95);
   flex-direction: column; align-items: center; justify-content: center; }
 #name-gate:not([hidden]) { display: flex; }
+
+#waiting-gate { position: fixed; inset: 0; z-index: 15; background: rgba(15, 17, 21, 0.97);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+#waiting-gate[hidden] { display: none; }
+.row.waiting { border: 1px solid #d29922; border-radius: 6px; padding: 6px; }

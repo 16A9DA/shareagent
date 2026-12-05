@@ -13,8 +13,14 @@ function confirmButton(label, key, action, rerender) {
 
 export function renderOwner(list, members, send) {
   const rerender = () => renderOwner(list, members, send);
+  const waiting = members.filter((m) => m.admitted === false);
   clear(list).append(
-    ...members.filter((m) => m.role !== "owner").map((m) => {
+    ...waiting.map((m) =>
+      el("li", { class: "row waiting" }, el("strong", {}, m.name), el("span", { class: "mode" }, "wants to join"),
+        el("button", { onclick: () => send({ op: "admit", member_id: m.id }) }, "Admit"),
+        el("button", { onclick: () => send({ op: "deny", member_id: m.id }) }, "Deny")),
+    ),
+    ...members.filter((m) => m.role !== "owner" && m.admitted !== false).map((m) => {
       const select = el("select", { onchange: (e) => send({ op: "set_role", member_id: m.id, role: e.target.value }) },
         ...ROLES.map((r) => el("option", { value: r }, r)));
       select.value = m.role;

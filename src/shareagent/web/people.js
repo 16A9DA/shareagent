@@ -2,7 +2,7 @@ import { clear, el } from "/static/dom.js";
 
 export function renderPeople(container, members, driver) {
   clear(container).append(
-    ...members.map((m) =>
+    ...members.filter((m) => m.admitted !== false).map((m) =>
       el("span", { class: `person ${m.online ? "on" : "off"}` },
         el("i", { class: "dot" }), m.name, el("em", { class: "role" }, m.role),
         m.id === driver ? el("em", { class: "role driver" }, "driver") : null),
