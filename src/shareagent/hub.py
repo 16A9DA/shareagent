@@ -28,6 +28,7 @@ class Room:
         self.rows = 24
         self._store = store
         self._subs: set[Subscriber] = set()
+        self.host_outbox: asyncio.Queue[Frame] = asyncio.Queue()
 
     def subscribe(self) -> Subscriber:
         sub = Subscriber(self.QUEUE_LIMIT)
@@ -43,6 +44,9 @@ class Room:
         event = self._store.append(self.sid, etype, data)
         self._broadcast(event.to_wire())
         return event
+
+    def write_to_host(self, text: str) -> None:
+        self.host_outbox.put_nowait({"op": "write", "data": text})
 
     def state(self) -> Frame:
         return {

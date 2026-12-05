@@ -30,6 +30,11 @@ class Rooms:
         return self._rooms[sid]
 
 
+async def _host_sender(ws: WebSocket, room: Room) -> None:
+    while True:
+        await ws.send_json(await room.host_outbox.get())
+
+
 async def _host_loop(ws: WebSocket, room: Room) -> None:
     async for raw in ws.iter_text():
         try:
@@ -68,6 +73,7 @@ async def _drain(ws: WebSocket) -> None:
 def create_app(cfg: Config, store: Store) -> FastAPI:
     app = FastAPI()
     rooms = Rooms(store, cfg)
+    app.state.rooms = rooms
 
     @app.post("/api/sessions")
     def create_session() -> dict[str, str]:
@@ -88,11 +94,13 @@ def create_app(cfg: Config, store: Store) -> FastAPI:
             return
         await ws.accept()
         _set_host_online(room, True)
+        sender = asyncio.create_task(_host_sender(ws, room))
         try:
             await _host_loop(ws, room)
         except WebSocketDisconnect:
             log.info("host disconnected %s", sid)
         finally:
+            sender.cancel()
             _set_host_online(room, False)
 
     @app.websocket("/ws/guest/{sid}")
