@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import dataclasses
+import importlib.metadata
 import logging
 import os
 import shutil
@@ -34,12 +35,20 @@ class Setup:
     closers: list[Callable[[], None]]
 
 
+def _version() -> str:
+    try:
+        return importlib.metadata.version("shareagent")
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
+
+
 def parse_args(argv: list[str], cfg: Config) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="shareagent",
         usage="shareagent [options] COMMAND [ARGS...]",
         description="Share a live coding-agent session through a link.",
     )
+    parser.add_argument("--version", action="version", version=f"shareagent {_version()}")
     parser.add_argument("--relay", help="use this relay instead of the built-in one")
     parser.add_argument(
         "--tunnel", choices=KINDS, default=os.environ.get("SHAREAGENT_TUNNEL", "auto")
