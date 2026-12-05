@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import contextlib
 import json
@@ -9,6 +10,8 @@ from dataclasses import dataclass
 import httpx
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
+
+from shareagent.wrapper.fs import FsService
 
 
 @dataclass(frozen=True)
@@ -30,9 +33,23 @@ async def create_session(relay_url: str) -> SessionInfo:
 
 
 class RelayLink:
-    def __init__(self, ws: ClientConnection) -> None:
+    def __init__(self, ws: ClientConnection, fs: FsService | None = None) -> None:
         self._ws = ws
+        self._fs = fs
+        self._tasks: set[asyncio.Task[None]] = set()
         self.terminated = False
+
+    async def send_fs_changed(self) -> None:
+        await self._ws.send(json.dumps({"op": "fs_changed"}))
+
+    async def _answer_fs(self, msg: dict[str, object]) -> None:
+        assert self._fs is not None  # noqa: S101
+        path = msg.get("path")
+        result = await self._fs.answer(
+            str(msg.get("action")), path if isinstance(path, str) else None
+        )
+        with contextlib.suppress(ConnectionClosed):
+            await self._ws.send(json.dumps({"op": "fs_reply", "req": msg.get("req"), **result}))
 
     async def send_output(self, data: bytes) -> None:
         payload = {"op": "output", "data": base64.b64encode(data).decode()}
@@ -50,12 +67,25 @@ class RelayLink:
                 if msg.get("op") == "terminate":
                     self.terminated = True
                     return
+                if msg.get("op") == "fs" and self._fs is not None:
+                    task = asyncio.create_task(self._answer_fs(msg))
+                    self._tasks.add(task)
+                    task.add_done_callback(self._tasks.discard)
+                    continue
                 if msg.get("op") == "write" and isinstance(msg.get("data"), str):
                     yield msg["data"]
 
 
 @contextlib.asynccontextmanager
-async def open_link(relay_url: str, info: SessionInfo) -> AsyncIterator[RelayLink]:
+async def open_link(
+    relay_url: str, info: SessionInfo, fs: FsService | None = None
+) -> AsyncIterator[RelayLink]:
     url = f"{_ws_url(relay_url)}/ws/host/{info.session_id}?token={info.host_token}"
-    async with connect(url) as ws:
-        yield RelayLink(ws)
+    async with connect(url, max_size=None) as ws:
+        link = RelayLink(ws, fs)
+        watcher = asyncio.create_task(fs.watch(link.send_fs_changed)) if fs else None
+        try:
+            yield link
+        finally:
+            if watcher:
+                watcher.cancel()

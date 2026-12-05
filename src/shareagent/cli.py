@@ -9,6 +9,7 @@ import shutil
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import quote
 
 from shareagent.config import Config
@@ -16,6 +17,7 @@ from shareagent.embedded import start_embedded
 from shareagent.errors import ShareAgentError
 from shareagent.tunnel import KINDS, TunnelError, resolve_kind, start_tunnel
 from shareagent.wrapper.client import SessionInfo, create_session, open_link
+from shareagent.wrapper.fs import FsService, Project
 from shareagent.wrapper.pty_runner import PtyRunner
 from shareagent.wrapper.session import raw_mode, run_session
 
@@ -45,6 +47,7 @@ def parse_args(argv: list[str], cfg: Config) -> argparse.Namespace:
     parser.add_argument("--public-url", help="address to put in the invite link")
     parser.add_argument("--port", type=int, default=0, help="local port for the built-in relay")
     parser.add_argument("--no-approval", action="store_true", help="admit everyone automatically")
+    parser.add_argument("--no-files", action="store_true", help="do not let guests browse files")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     if args.command and args.command[0] == "--":
@@ -110,8 +113,9 @@ def _banner(setup: Setup, command: str) -> str:
     )
 
 
-async def _run(command: list[str], setup: Setup) -> int:
-    async with open_link(setup.relay_url, setup.info) as link:
+async def _run(command: list[str], setup: Setup, files: bool, cfg: Config) -> int:
+    fs = FsService(Project(Path.cwd(), cfg) if files else None, cfg)
+    async with open_link(setup.relay_url, setup.info, fs) as link:
         with raw_mode(sys.stdin.fileno()):
             runner = PtyRunner(command)
             return await run_session(runner, link, sys.stdin.fileno(), sys.stdout.fileno())
@@ -127,7 +131,7 @@ def main() -> None:
         sys.stderr.write(_banner(setup, args.command[0]))
         if sys.stdin.isatty():
             sys.stdin.readline()
-        code = asyncio.run(_run(args.command, setup))
+        code = asyncio.run(_run(args.command, setup, not args.no_files, cfg))
     except (ShareAgentError, TunnelError, OSError, RuntimeError) as exc:
         sys.stderr.write(f"shareagent: {exc}\n")
         code = EXIT_ERROR
