@@ -1,0 +1,31 @@
+shareagent Source-Available License, No Modifications
+
+Copyright (c) 2026 16A9DA. All rights reserved except as granted below.
+
+Permission is granted to any person obtaining a copy of this software and
+its files (the "Software") to:
+
+1. read and study the source code;
+2. install and run the Software, for any purpose, including commercial use;
+3. copy and redistribute the Software, in source or packaged form, provided
+   it is complete, unmodified, and includes this license and the copyright
+   notice above.
+
+The following is not permitted without prior written permission from the
+copyright holder:
+
+1. modifying, adapting, translating or editing the Software, in whole or in
+   part;
+2. creating derivative works based on the Software;
+3. redistributing any modified version of the Software;
+4. sublicensing the Software or removing or altering this notice.
+
+Third-party components that the Software depends on are not part of the
+Software and remain under their own licenses.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

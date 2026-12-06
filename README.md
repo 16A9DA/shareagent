@@ -56,3 +56,7 @@ Everything after the agent name is passed to the agent, for example `shareagent 
 ## Security
 
 People you admit can read your project files, except git-ignored files, `.env*`, keys and similar secrets. Use `--no-files` to turn that off. Accepted prompts run with your permissions on your machine. People join as viewers; make someone a co-writer only if you trust them. The relay has no accounts and no TLS of its own, so use a tunnel or reverse proxy for HTTPS, and keep the owner link private.
+
+## License
+
+The source is public and free to use, but not open to modification. You may read it, run it, and share it unchanged with the license included. You may not modify it or distribute modified versions. See `LICENSE`.
