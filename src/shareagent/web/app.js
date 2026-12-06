@@ -68,7 +68,10 @@ function buildUrl(after) {
   const scheme = location.protocol === "https:" ? "wss" : "ws";
   const q = new URLSearchParams({ after });
   if (isOwner) q.set("owner_token", ownerToken);
-  else Object.entries({ secret, mid, key, name: sessionStorage.getItem("sa:name") }).forEach(([k, v]) => q.set(k, v));
+  else {
+    const name = sessionStorage.getItem("sa:name");
+    Object.entries({ secret, mid, key, name }).forEach(([k, v]) => v && q.set(k, v));
+  }
   return `${scheme}://${location.host}/ws/guest/${sessionId}?${q}`;
 }
 

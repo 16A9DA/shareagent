@@ -6,7 +6,7 @@ export function createState() {
 }
 
 function pushLine(state, kind, ts, text, author = "", authorId = "") {
-  state.chat.push({ kind, ts, text, author, authorId });
+  state.chat.push({ kind, ts, text: text ?? "", author: author ?? "", authorId: authorId ?? "" });
 }
 
 const FOLDERS = {
@@ -25,7 +25,7 @@ export function applyFrame(state, frame) {
   }
   if (frame.kind === "queue") {
     state.queue = frame.items.map((i) => ({
-      id: i.id, authorId: i.author_id, author: i.author, text: i.text, mode: i.mode, status: i.status, ts: i.ts,
+      id: i.id, authorId: i.author_id ?? "", author: i.author ?? "", text: i.text ?? "", mode: i.mode, status: i.status, ts: i.ts,
     }));
     return true;
   }
