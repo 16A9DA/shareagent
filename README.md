@@ -4,6 +4,12 @@
 
 Share a live coding-agent session through a link. Run `shareagent claude` instead of `claude`, send people the link, and they watch what the agent is doing in their browser, chat with you, and queue prompts that you approve.
 
+## Watch
+
+[![shareagent in 22 seconds](brag-output/brag.jpg)](https://github.com/16A9DA/shareagent/blob/main/brag-output/brag.mp4)
+
+Select the image to play the 22 second video.
+
 ## Features
 
 - Live terminal in the browser. Output streams as the agent works, and people who join late see everything from the start.
