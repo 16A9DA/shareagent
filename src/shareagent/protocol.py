@@ -17,7 +17,6 @@ _ID = Annotated[str, Field(pattern=r"^[0-9a-z]{1,64}$")]
 
 class MemberRole(StrEnum):
     WATCH = "watch"
-    SUGGEST = "suggest"
     COWRITE = "cowrite"
 
 
@@ -39,21 +38,10 @@ class Decision(StrEnum):
     REJECT = "reject"
 
 
-class QueueAction(StrEnum):
-    ACCEPT = "accept"
-    REJECT = "reject"
-    WITHDRAW = "withdraw"
-    REORDER = "reorder"
-
-
 class EventType(StrEnum):
     OUTPUT = "output"
     CHAT = "chat"
-    QUEUE_SUBMITTED = "queue_submitted"
-    QUEUE_DECISION = "queue_decision"
-    QUEUE_SENT = "queue_sent"
     ROLE_CHANGE = "role_change"
-    DRIVER_CHANGE = "driver_change"
     PRESENCE = "presence"
     SYSTEM = "system"
 
@@ -85,33 +73,6 @@ class QueueDecide(_Msg):
 class QueueWithdraw(_Msg):
     op: Literal["queue_withdraw"]
     item_id: int = Field(ge=1)
-
-
-class QueueReorder(_Msg):
-    op: Literal["queue_reorder"]
-    item_id: int = Field(ge=1)
-    position: int = Field(ge=0)
-
-
-class DirectInput(_Msg):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
-
-    op: Literal["input"]
-    data: str = Field(min_length=1)
-
-
-class SetPaused(_Msg):
-    op: Literal["pause"]
-    paused: bool
-
-
-class PassDriver(_Msg):
-    op: Literal["pass_driver"]
-    to: _ID
-
-
-class ReclaimDriver(_Msg):
-    op: Literal["reclaim_driver"]
 
 
 class SetRole(_Msg):
@@ -184,11 +145,6 @@ GuestMessage = (
     | QueueSubmit
     | QueueDecide
     | QueueWithdraw
-    | QueueReorder
-    | DirectInput
-    | SetPaused
-    | PassDriver
-    | ReclaimDriver
     | SetRole
     | SetAutoAccept
     | Kick
@@ -220,8 +176,6 @@ def _load(raw: str | bytes, adapter: TypeAdapter[Any], limit: int, max_text: int
 
 def parse_guest_message(raw: str | bytes, cfg: Config) -> GuestMessage:
     msg: GuestMessage = _load(raw, _GUEST, cfg.max_ws_frame_bytes, cfg.max_text_chars)
-    if isinstance(msg, DirectInput) and len(msg.data.encode()) > cfg.max_input_bytes:
-        raise InvalidMessage("input too large")
     return msg
 
 

@@ -70,7 +70,7 @@ def _set_host(ctl: Controller, online: bool) -> None:
 
 
 # The wrapper's connection is the owner. While it is connected the relay
-# forwards driver-approved text to it and ticks the delivery clock; when it
+# forwards owner-approved text to it and ticks the delivery clock; when it
 # drops, "host offline" is published because the agent died with the wrapper.
 async def host_session(ws: WebSocket, ctl: Controller) -> None:
     await ws.accept()

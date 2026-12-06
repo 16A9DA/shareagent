@@ -9,8 +9,6 @@ from shareagent.config import Config
 from shareagent.errors import BadCredentials, PermissionDenied, RoomFull, UnknownTarget
 from shareagent.protocol import OWNER_ID, MemberRole
 
-OWNER_NAME = "Host"
-
 
 @dataclass
 class Member:
@@ -31,17 +29,19 @@ def _hash(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
 
 
-# Roster and driver seat. The owner is implicit and never stored: it cannot be
-# kicked, re-roled, or displaced, and it always holds the right to reclaim the
-# driver seat. Guests are identified by a public id plus a private key, so
-# knowing another member's id (it appears in the roster) does not allow
-# impersonating them.
+# Roster. The owner is implicit and never stored: it cannot be kicked or
+# re-roled, and it alone decides on prompts. Guests are identified by a public
+# id plus a private key, so knowing another member's id (it appears in the
+# roster) does not allow impersonating them.
 class Members:
     def __init__(self, cfg: Config) -> None:
         self._cfg = cfg
+        self.owner_name = cfg.host_name
         self._guests: dict[str, Member] = {}
         self._banned: set[str] = set()
-        self.driver_id = OWNER_ID
+
+    def ids(self) -> list[str]:
+        return list(self._guests)
 
     def get(self, mid: str) -> Member:
         if mid not in self._guests:
@@ -82,8 +82,6 @@ class Members:
         if not member.admitted:
             del self._guests[mid]
             return False
-        if self.driver_id == mid:
-            self.driver_id = OWNER_ID
         return True
 
     def admit(self, target: str) -> Member:
@@ -100,10 +98,6 @@ class Members:
     def require_owner(self, mid: str) -> None:
         if mid != OWNER_ID:
             raise PermissionDenied("owner only")
-
-    def require_driver(self, mid: str) -> None:
-        if mid != self.driver_id:
-            raise PermissionDenied("only the driver can do that")
 
     def set_role(self, target: str, role: MemberRole) -> None:
         member = self.get(target)
@@ -123,25 +117,11 @@ class Members:
         self.get(target)
         self._banned.add(target)
         self._guests.pop(target)
-        if self.driver_id == target:
-            self.driver_id = OWNER_ID
-
-    def pass_driver(self, by: str, to: str) -> None:
-        self.require_driver(by)
-        if to == by:
-            raise PermissionDenied("already the driver")
-        if to != OWNER_ID and not (self.get(to).online and self.get(to).admitted):
-            raise UnknownTarget("target is not online")
-        self.driver_id = to
-
-    def reclaim(self, by: str) -> None:
-        self.require_owner(by)
-        self.driver_id = OWNER_ID
 
     def snapshot(self, host_online: bool) -> list[dict[str, Any]]:
         owner = {
             "id": OWNER_ID,
-            "name": OWNER_NAME,
+            "name": self.owner_name,
             "role": "owner",
             "online": host_online,
             "admitted": True,

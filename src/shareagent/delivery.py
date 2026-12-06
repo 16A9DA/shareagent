@@ -23,7 +23,6 @@ class Delivery:
         self._queue, self._cfg, self._clock = queue, cfg, clock
         self._write, self._on_sent = write, on_sent
         self._last_activity: float | None = None
-        self.paused = False
         self.host_online = True
 
     def note_output(self) -> None:
@@ -35,7 +34,7 @@ class Delivery:
         return self._clock() - self._last_activity >= self._cfg.idle_seconds
 
     def tick(self) -> None:
-        while not self.paused and self.host_online:
+        while self.host_online:
             item = self._queue.next_deliverable(self._idle())
             if item is None:
                 return

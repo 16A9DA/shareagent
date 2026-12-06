@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import dataclasses
+import getpass
 import importlib.metadata
 import logging
 import os
@@ -42,6 +43,13 @@ def _version() -> str:
         return "unknown"
 
 
+def _default_name() -> str:
+    try:
+        return " ".join(getpass.getuser().split())[:32] or "Host"
+    except (KeyError, OSError):
+        return "Host"
+
+
 def parse_args(argv: list[str], cfg: Config) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="shareagent",
@@ -55,6 +63,7 @@ def parse_args(argv: list[str], cfg: Config) -> argparse.Namespace:
     )
     parser.add_argument("--public-url", help="address to put in the invite link")
     parser.add_argument("--port", type=int, default=0, help="local port for the built-in relay")
+    parser.add_argument("--name", default=_default_name(), help="host name shown to guests")
     parser.add_argument("--no-approval", action="store_true", help="admit everyone automatically")
     parser.add_argument("--no-files", action="store_true", help="do not let guests browse files")
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -88,7 +97,11 @@ def _build_setup(args: argparse.Namespace, cfg: Config) -> Setup:
         info = asyncio.run(create_session(args.relay))
         public = args.public_url or args.relay
         return Setup(args.relay, info, public, cfg.require_approval, "external relay", closers)
-    cfg = dataclasses.replace(cfg, require_approval=cfg.require_approval and not args.no_approval)
+    cfg = dataclasses.replace(
+        cfg,
+        require_approval=cfg.require_approval and not args.no_approval,
+        host_name=args.name.strip()[:32] or cfg.host_name,
+    )
     relay = start_embedded(cfg, args.port)
     closers.append(relay.stop)
     url, note = (

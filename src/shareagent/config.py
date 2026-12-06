@@ -23,7 +23,6 @@ def _env_bool(name: str, default: bool) -> bool:
 class Config:
     max_online_members: int = 5
     max_text_chars: int = 500
-    max_input_bytes: int = 4096
     output_retention_bytes: int = 2 * 1024 * 1024
     idle_seconds: float = 3.0
     link_ttl_seconds: int = 24 * 3600
@@ -38,6 +37,7 @@ class Config:
     fs_max_entries: int = 5000
     fs_poll_seconds: float = 2.0
     fs_inflight_per_member: int = 8
+    host_name: str = "Host"
 
     @classmethod
     def from_env(cls) -> Config:
@@ -45,7 +45,6 @@ class Config:
         return cls(
             max_online_members=_env_int("MAX_MEMBERS", base.max_online_members),
             max_text_chars=_env_int("MAX_TEXT", base.max_text_chars),
-            max_input_bytes=_env_int("MAX_INPUT", base.max_input_bytes),
             output_retention_bytes=_env_int("RETENTION", base.output_retention_bytes),
             idle_seconds=_env_float("IDLE_SECONDS", base.idle_seconds),
             link_ttl_seconds=_env_int("LINK_TTL", base.link_ttl_seconds),
@@ -60,4 +59,5 @@ class Config:
             fs_max_entries=_env_int("FS_MAX_ENTRIES", base.fs_max_entries),
             fs_poll_seconds=_env_float("FS_POLL_SECONDS", base.fs_poll_seconds),
             fs_inflight_per_member=_env_int("FS_INFLIGHT", base.fs_inflight_per_member),
+            host_name=os.environ.get("SHAREAGENT_HOST_NAME", base.host_name),
         )

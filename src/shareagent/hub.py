@@ -32,6 +32,7 @@ class Room:
         self._subs: set[Subscriber] = set()
         self.host_outbox: asyncio.Queue[Frame] = asyncio.Queue()
         self.state_extra: Callable[[], Frame] = dict
+        self.private_frames: Callable[[str | None], list[Frame]] = lambda _mid: []
 
     def subscribe(self, member_id: str | None = None, admitted: bool = True) -> Subscriber:
         sub = Subscriber(self.QUEUE_LIMIT, member_id, admitted)
@@ -111,6 +112,8 @@ class Room:
                 yield frame
                 return
         yield self.state()
+        for frame in self.private_frames(sub.member_id):
+            yield frame
         last = after
         while True:
             page = self._store.events_after(self.sid, last, self.cfg.replay_page_size)

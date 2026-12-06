@@ -15,6 +15,7 @@ class Item:
     mode: DeliveryMode
     status: QueueStatus = QueueStatus.PENDING
     reason: str | None = None
+    ts: float = 0.0
 
 
 # Prompt queue state machine. Pending items wait for a decision; accepted items
@@ -66,18 +67,9 @@ class PromptQueue:
         item.status = QueueStatus.WITHDRAWN
         return item
 
-    def pending_ids(self) -> list[int]:
-        return [i.id for i in self._items.values() if i.status is QueueStatus.PENDING]
-
-    # Position is clamped to the pending list; dicts keep insertion order, so
-    # the pending order is rebuilt by re-inserting the pending items.
-    def reorder(self, item_id: int, position: int) -> list[int]:
-        self._pending(item_id)
-        order = [i for i in self.pending_ids() if i != item_id]
-        order.insert(min(position, len(order)), item_id)
-        pending = {i: self._items.pop(i) for i in order}
-        self._items.update(pending)
-        return order
+    def live(self) -> list[Item]:
+        pending = [i for i in self._items.values() if i.status is QueueStatus.PENDING]
+        return pending + [self._items[i] for i in self._accepted]
 
     def next_deliverable(self, idle: bool) -> Item | None:
         if not self._accepted:
