@@ -19,6 +19,7 @@
         <a href="#how">How it works</a>
         <a href="#control">Control</a>
         <a href="#security">Security</a>
+        <a href="https://github.com/16A9DA/shareagent" target="_blank" rel="noopener">GitHub</a>
         <a class="btn small" href="#install">Install</a>
       </nav>
     </div>
@@ -42,7 +43,7 @@
 
       <figure class="stage" aria-label="Illustration of the shared session page">
         <div class="win" aria-hidden="true">
-          <div class="win-bar"><i></i><i></i><i></i><span>shareagent</span><em class="live"><b></b>host online</em></div>
+          <div class="win-bar"><i></i><i></i><i></i><span>shareagent</span><em class="live"><b></b>Host: Alex</em></div>
           <div class="win-body">
             <div class="term">
               <div class="term-head"><span class="p">&gt;_</span> Agent terminal</div>
@@ -57,7 +58,7 @@
               <div class="term-foot"><span class="run">●</span> Running</div>
             </div>
             <div class="side">
-              <div class="tabs"><span>Chat</span><span class="on">Queue <small>1</small></span></div>
+              <div class="tabs"><span>Chat</span><span class="on">Prompts <small>1</small></span></div>
               <div class="q">
                 <div class="q-top"><strong>Maya</strong><span class="stack"><span class="pill pending">pending</span><span class="pill accepted">accepted</span></span></div>
                 <p>Also add a test for the lockout path</p>
@@ -83,7 +84,7 @@
           </li>
           <li>
             <h3>Admit or deny each person</h3>
-            <p>Every newcomer shows up in your Owner panel. Admitted people join as watchers and can replay what they missed.</p>
+            <p>Every newcomer shows up in the people list at the top of your page. Admitted people join as viewers and can replay what they missed.</p>
           </li>
           <li>
             <h3>Accept the prompts you want</h3>
@@ -94,14 +95,14 @@
     </section>
 
     <section id="control" class="wrap block">
-      <h2>People can see, talk and suggest. They cannot type into your agent.</h2>
+      <h2>People can see and talk. Only prompts you accept reach your agent.</h2>
       <dl class="facts">
         <div><dt>Approval before anything</dt><dd>Each person is held at the door until you admit them. Denied and kicked people stay out for the session.</dd></div>
-        <div><dt>Roles per person</dt><dd>Watch, suggest or cowrite. Change them any time without restarting.</dd></div>
-        <div><dt>A prompt queue with order</dt><dd>Prompts wait their turn and are sent when the agent is idle, or immediately when you say so.</dd></div>
-        <div><dt>One driver at a time</dt><dd>You steer by default. Pass the seat to someone online, and take it back whenever you like.</dd></div>
+        <div><dt>Viewer or co-writer</dt><dd>Viewers watch and chat. Co-writers can also put prompts in the queue. Change anyone's access from the people list at any time.</dd></div>
+        <div><dt>A private prompt queue</dt><dd>Only you and co-writers see it. Accept, edit or reject each prompt, or let a trusted co-writer's prompts through automatically.</dd></div>
+        <div><dt>You stay in charge</dt><dd>Remove anyone, revoke the invite link or end the session in one place. The host's name sits at the top of every view.</dd></div>
         <div><dt>Chat stays between people</dt><dd>Messages never reach the agent, so talking about a change cannot trigger one.</dd></div>
-        <div><dt>Files and live changes</dt><dd>A project tree and a changed-files list with diffs update as the agent edits. Git-ignored files and secrets are never shown.</dd></div>
+        <div><dt>Files and live changes</dt><dd>A project tree and a changed-files list with diffs update as the agent edits. It is view only, and git-ignored files and secrets are never shown.</dd></div>
       </dl>
     </section>
 
@@ -134,7 +135,7 @@ shareagent claude</code></pre>
   <footer class="foot">
     <div class="wrap foot-row">
       <a class="brand" href="/" aria-label="shareagent home"><img src="/static/logo.svg" width="22" height="22" alt=""><span>shareagent</span></a>
-      <p>Share a live coding agent session through a link.</p>
+      <p>Share a live coding agent session through a link. <a href="https://github.com/16A9DA/shareagent" target="_blank" rel="noopener">GitHub</a></p>
     </div>
   </footer>
   <script src="/static/landing.js" defer></script>
