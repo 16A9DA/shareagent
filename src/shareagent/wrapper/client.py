@@ -4,8 +4,9 @@ import asyncio
 import base64
 import contextlib
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Coroutine
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 from websockets.asyncio.client import ClientConnection, connect
@@ -39,6 +40,11 @@ class RelayLink:
         self._tasks: set[asyncio.Task[None]] = set()
         self.terminated = False
 
+    def _spawn(self, work: Coroutine[Any, Any, None]) -> None:
+        task = asyncio.create_task(work)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
     async def send_fs_changed(self) -> None:
         await self._ws.send(json.dumps({"op": "fs_changed"}))
 
@@ -50,6 +56,12 @@ class RelayLink:
         )
         with contextlib.suppress(ConnectionClosed):
             await self._ws.send(json.dumps({"op": "fs_reply", "req": msg.get("req"), **result}))
+
+    async def _save_summary(self, markdown: str) -> None:
+        assert self._fs is not None  # noqa: S101
+        result = await self._fs.save_summary(markdown)
+        with contextlib.suppress(ConnectionClosed):
+            await self._ws.send(json.dumps({"op": "saved", **result}))
 
     async def send_output(self, data: bytes) -> None:
         payload = {"op": "output", "data": base64.b64encode(data).decode()}
@@ -68,9 +80,10 @@ class RelayLink:
                     self.terminated = True
                     return
                 if msg.get("op") == "fs" and self._fs is not None:
-                    task = asyncio.create_task(self._answer_fs(msg))
-                    self._tasks.add(task)
-                    task.add_done_callback(self._tasks.discard)
+                    self._spawn(self._answer_fs(msg))
+                    continue
+                if msg.get("op") == "save_summary" and isinstance(msg.get("data"), str):
+                    self._spawn(self._save_summary(msg["data"]))
                     continue
                 if msg.get("op") == "write" and isinstance(msg.get("data"), str):
                     yield msg["data"]

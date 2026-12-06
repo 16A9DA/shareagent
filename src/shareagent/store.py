@@ -80,6 +80,12 @@ class Store:
             raise UnknownSession("unknown session")
         return row  # type: ignore[no-any-return]
 
+    def started_at(self, sid: str) -> float:
+        row = self._db.execute("SELECT created_at FROM sessions WHERE id=?", (sid,)).fetchone()
+        if row is None:
+            raise UnknownSession("unknown session")
+        return float(row[0])
+
     def verify_host(self, sid: str, token: str) -> None:
         host_hash, _, _, _, ended = self._row(sid)
         if not hmac.compare_digest(host_hash, _digest(token)):

@@ -15,6 +15,7 @@ from shareagent.protocol import (
     HostFsReply,
     HostOutput,
     HostResize,
+    HostSaved,
     parse_guest_message,
     parse_host_message,
 )
@@ -58,6 +59,8 @@ async def _host_loop(ws: WebSocket, ctl: Controller) -> None:
             ctl.files.reply(msg)
         elif isinstance(msg, HostFsChanged):
             room.broadcast({"kind": "fs_changed"})
+        elif isinstance(msg, HostSaved):
+            ctl.summary_saved(msg)
         elif isinstance(msg, HostResize):
             room.cols, room.rows = msg.cols, msg.rows
             room.broadcast_state()

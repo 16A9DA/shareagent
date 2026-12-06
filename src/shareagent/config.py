@@ -38,6 +38,7 @@ class Config:
     fs_poll_seconds: float = 2.0
     fs_inflight_per_member: int = 8
     host_name: str = "Host"
+    summary_dir: str = ".shareagent"
 
     @classmethod
     def from_env(cls) -> Config:

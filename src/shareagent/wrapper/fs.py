@@ -3,7 +3,9 @@ from __future__ import annotations
 import asyncio
 import os
 import subprocess  # noqa: S404
+import tempfile
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -82,18 +84,53 @@ class Project:
                 break
         return found
 
-    def changes(self) -> list[dict[str, str]]:
+    # Added and removed line counts per path, from git's numstat. Untracked
+    # files count every line as added; binary files report no counts.
+    def _line_counts(self) -> dict[str, tuple[int, int]]:
+        head = self._git_ok("rev-parse", "--verify", "HEAD")
+        raw = self._git("diff", "--numstat", "-z", *(["HEAD"] if head else []))
+        counts: dict[str, tuple[int, int]] = {}
+        parts = raw.decode(errors="replace").split("\0")
+        i = 0
+        while i < len(parts) and parts[i]:
+            added, removed, path = parts[i].split("\t", 2)
+            if path == "":
+                i += 2
+                path = parts[i] if i < len(parts) else ""
+            if added.isdigit() and removed.isdigit():
+                counts[path] = (int(added), int(removed))
+            i += 1
+        return counts
+
+    def _untracked_lines(self, path: str) -> int:
+        try:
+            with (self.root / path).open("rb") as handle:
+                blob = handle.read(self._cfg.fs_max_bytes)
+        except OSError:
+            return 0
+        return 0 if b"\0" in blob[:BINARY_SNIFF_BYTES] else blob.count(b"\n")
+
+    def changes(self, counts: bool = False) -> list[dict[str, Any]]:
         if not self.is_git:
             return []
         raw = self._git("status", "--porcelain=v1", "-z", "--untracked-files=all")
-        tokens, out, i = raw.decode(errors="replace").split("\0"), [], 0
+        tokens, i = raw.decode(errors="replace").split("\0"), 0
+        out: list[dict[str, Any]] = []
         while i < len(tokens) and tokens[i]:
             code, path = tokens[i][:2], tokens[i][3:]
             i += 2 if code[0] in "RC" else 1
             status = "U" if code == "??" else (code[1] if code[1] != " " else code[0])
             if not is_secret(path):
                 out.append({"path": path, "status": status})
-        return out[: self._cfg.fs_max_entries]
+        out = out[: self._cfg.fs_max_entries]
+        if counts:
+            known = self._line_counts()
+            for change in out:
+                if change["status"] == "U":
+                    change["added"], change["removed"] = self._untracked_lines(change["path"]), 0
+                elif change["path"] in known:
+                    change["added"], change["removed"] = known[change["path"]]
+        return out
 
     def _resolve(self, rel: str | None) -> tuple[Path, str]:
         if not rel or "\0" in rel or rel.startswith(("/", "\\")):
@@ -136,6 +173,18 @@ class Project:
         cut = len(text) > self._cfg.fs_max_bytes
         return {"diff": text[: self._cfg.fs_max_bytes], "truncated": cut}
 
+    # Writes a session summary into one fixed folder inside the project. The
+    # name is generated here, never taken from a guest, so nothing outside that
+    # folder can be reached. This is the only place the host writes a file.
+    def save_summary(self, markdown: str) -> str:
+        folder = self.root / self._cfg.summary_dir
+        folder.mkdir(exist_ok=True)
+        name = f"summary-{datetime.now().strftime('%Y%m%d-%H%M%S')}.md"
+        with tempfile.NamedTemporaryFile("w", dir=folder, delete=False, encoding="utf-8") as tmp:
+            tmp.write(markdown)
+        Path(tmp.name).replace(folder / name)
+        return f"{self._cfg.summary_dir}/{name}"
+
     def signature(self) -> tuple[Any, ...]:
         entries = []
         for change in self.changes():
@@ -150,7 +199,7 @@ class Project:
         if action == "list":
             return self.list_files()
         if action == "changes":
-            return self.changes()
+            return self.changes(counts=True)
         if action == "read":
             return self.read(path)
         if action == "diff":
@@ -174,6 +223,16 @@ class FsService:
         except FsError as exc:
             return {"ok": False, "error": str(exc)}
         return {"ok": True, "data": data}
+
+    async def save_summary(self, markdown: str) -> dict[str, Any]:
+        if self._project is None:
+            return {"ok": False, "error": "saving is turned off"}
+        loop = asyncio.get_running_loop()
+        try:
+            path = await loop.run_in_executor(None, self._project.save_summary, markdown)
+        except OSError:
+            return {"ok": False, "error": "could not write the summary file"}
+        return {"ok": True, "path": path}
 
     async def watch(self, notify: Callable[[], Awaitable[None]]) -> None:
         if self._project is None:

@@ -43,6 +43,7 @@ class EventType(StrEnum):
     CHAT = "chat"
     ROLE_CHANGE = "role_change"
     PRESENCE = "presence"
+    PROMPT_SENT = "prompt_sent"
     SYSTEM = "system"
 
 
@@ -92,6 +93,14 @@ class Kick(_Msg):
     member_id: _ID
 
 
+SUMMARY_MAX_CHARS = 20_000
+
+
+class SaveSummary(_Msg):
+    op: Literal["save_summary"]
+    markdown: str = Field(min_length=1, max_length=SUMMARY_MAX_CHARS)
+
+
 class Admit(_Msg):
     op: Literal["admit"]
     member_id: _ID
@@ -129,6 +138,13 @@ class HostFsChanged(_Msg):
     op: Literal["fs_changed"]
 
 
+class HostSaved(_Msg):
+    op: Literal["saved"]
+    ok: bool
+    path: str | None = Field(default=None, max_length=300)
+    error: str | None = Field(default=None, max_length=300)
+
+
 class HostOutput(_Msg):
     op: Literal["output"]
     data: str = Field(min_length=1)
@@ -148,13 +164,14 @@ GuestMessage = (
     | SetRole
     | SetAutoAccept
     | Kick
+    | SaveSummary
     | FsRequest
     | Admit
     | Deny
     | Revoke
     | EndSession
 )
-HostMessage = HostOutput | HostResize | HostFsReply | HostFsChanged
+HostMessage = HostOutput | HostResize | HostFsReply | HostFsChanged | HostSaved
 
 _GUEST = TypeAdapter(Annotated[GuestMessage, Field(discriminator="op")])
 _HOST = TypeAdapter(Annotated[HostMessage, Field(discriminator="op")])

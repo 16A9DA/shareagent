@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from typing import Any
 
 from shareagent import protocol as p
 from shareagent.config import Config
 from shareagent.delivery import Clock, Delivery
-from shareagent.errors import PermissionDenied
+from shareagent.errors import HostOffline, PermissionDenied
 from shareagent.filebroker import FileBroker
 from shareagent.hub import Frame, Room
 from shareagent.members import Member, Members
@@ -24,8 +25,10 @@ Handler = Callable[[str, Any], None]
 # no state and publishes nothing. The prompt queue is private: it is sent only
 # to the owner and to co-writers, as a current snapshot rather than as events.
 class Controller:
-    def __init__(self, room: Room, store: Store, cfg: Config, clock: Clock) -> None:
-        self.room, self._store, self._clock = room, store, clock
+    def __init__(
+        self, room: Room, store: Store, cfg: Config, clock: Clock, wall: Clock = time.time
+    ) -> None:
+        self.room, self._store, self._wall = room, store, wall
         self.members = Members(cfg)
         self.queue = PromptQueue()
         self.files = FileBroker(room, cfg)
@@ -40,6 +43,7 @@ class Controller:
             p.SetAutoAccept: self._auto_accept,
             p.SetRole: self._set_role,
             p.Kick: self._kick,
+            p.SaveSummary: self._save_summary,
             p.FsRequest: self.files.request,
             p.Admit: self._admit,
             p.Deny: self._deny,
@@ -48,7 +52,10 @@ class Controller:
         }
 
     def _state_extra(self) -> dict[str, Any]:
-        return {"members": self.members.snapshot(self.room.host_online)}
+        return {
+            "members": self.members.snapshot(self.room.host_online),
+            "started_at": self._store.started_at(self.room.sid),
+        }
 
     def _name(self, mid: str) -> str:
         return self.members.owner_name if mid == OWNER_ID else self.members.get(mid).name
@@ -120,7 +127,7 @@ class Controller:
         if not self._can_queue(mid):
             raise PermissionDenied("only co-writers can queue prompts")
         item = self.queue.submit(mid, self._name(mid), msg.text, msg.mode)
-        item.ts = self._clock()
+        item.ts = self._wall()
         member = None if mid == OWNER_ID else self.members.get(mid)
         if member is None or member.auto_accept:
             self._accept(item.id, None, None)
@@ -147,6 +154,15 @@ class Controller:
         self._publish_queue()
 
     def _on_sent(self, item: Item) -> None:
+        self.room.publish(
+            EventType.PROMPT_SENT,
+            {
+                "author_id": item.author_id,
+                "author": item.author,
+                "text": item.text,
+                "mode": item.mode.value,
+            },
+        )
         self._publish_queue()
 
     def _role_event(self, target: str) -> None:
@@ -180,6 +196,16 @@ class Controller:
         self.room.close_streams("removed by the owner", msg.member_id)
         self.room.publish(EventType.SYSTEM, {"text": f"{name} was removed"})
         self.room.broadcast_state()
+
+    def _save_summary(self, mid: str, msg: p.SaveSummary) -> None:
+        self.members.require_owner(mid)
+        if not self.room.host_online:
+            raise HostOffline("host is offline")
+        self.room.host_outbox.put_nowait({"op": "save_summary", "data": msg.markdown})
+
+    def summary_saved(self, msg: p.HostSaved) -> None:
+        frame = {"kind": "saved", "ok": msg.ok, "path": msg.path, "error": msg.error}
+        self.room.send_to(OWNER_ID, frame)
 
     def _admit(self, mid: str, msg: p.Admit) -> None:
         self.members.require_owner(mid)
