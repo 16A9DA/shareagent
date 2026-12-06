@@ -1,4 +1,4 @@
-import { clear, el } from "/static/dom.js";
+import { fill, el } from "/static/dom.js";
 import { icon, iconForFile } from "/static/icons.js";
 
 const LABEL = { M: "Modified", A: "Added", D: "Deleted", U: "Untracked", R: "Renamed" };
@@ -81,9 +81,9 @@ export function createFilesPanel({ fs, onError }) {
     $("#changes-count").textContent = state.changes.length ? String(state.changes.length) : "";
     $("#files-list").hidden = state.tab !== "files";
     $("#changes-list").hidden = state.tab !== "changes";
-    clear($("#files-list")).append(
+    fill($("#files-list"), 
       state.files.length ? el("div", {}, renderNode(buildTree(state.files), "", 0)) : el("p", { class: "empty" }, "No files to show."));
-    clear($("#changes-list")).append(
+    fill($("#changes-list"), 
       state.changes.length
         ? el("div", {}, state.changes.map((c) => fileRow(c.path, c.path, 0, true)))
         : el("p", { class: "empty" }, "No changes yet. Edits the agent makes appear here."));
@@ -91,9 +91,9 @@ export function createFilesPanel({ fs, onError }) {
 
   function show(path, kind, body) {
     const { shape, tone } = iconForFile(path.split("/").at(-1));
-    clear($("#viewer-title")).append(icon(shape, { tone }), el("span", { class: "path" }, path),
+    fill($("#viewer-title"), icon(shape, { tone }), el("span", { class: "path" }, path),
       el("span", { class: "chip" }, kind));
-    clear($("#viewer-body")).append(body);
+    fill($("#viewer-body"), body);
     $("#viewer").hidden = false;
   }
 
@@ -132,7 +132,7 @@ export function createFilesPanel({ fs, onError }) {
         if (kind === "diff") openDiff(path); else openFile(path);
       }
     } catch (e) {
-      clear($("#files-list")).append(el("p", { class: "empty" }, e.message));
+      fill($("#files-list"), el("p", { class: "empty" }, e.message));
     }
   }
 

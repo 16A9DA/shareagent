@@ -19,6 +19,13 @@ export function clear(node) {
   return node;
 }
 
+// Replaces a node's children, skipping empty values. Element.append turns null
+// into the text "null", so optional children must never be passed to it.
+export function fill(node, ...children) {
+  node.replaceChildren(...children.flat().filter((c) => c != null && c !== false));
+  return node;
+}
+
 export function clock(ts) {
   return new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }

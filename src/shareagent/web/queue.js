@@ -1,4 +1,4 @@
-import { avatar, clear, clock, el } from "/static/dom.js";
+import { avatar, fill, clock, el } from "/static/dom.js";
 import { icon } from "/static/icons.js";
 
 // Edits in progress survive re-renders caused by incoming frames.
@@ -54,7 +54,7 @@ export function renderQueue(list, queue, ctx) {
   const rerender = () => renderQueue(list, queue, ctx);
   const pending = queue.filter((i) => i.status === "pending");
   const queued = queue.filter((i) => i.status === "accepted");
-  clear(list).append(
+  fill(list, 
     pending.length ? el("ol", {}, pending.map((i) => card(i, ctx, rerender))) : null,
     queued.length ? el("h4", {}, "Up next") : null,
     queued.length ? el("ol", {}, queued.map((i) => card(i, ctx, rerender))) : null,

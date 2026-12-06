@@ -1,4 +1,4 @@
-import { avatar, clear, el } from "/static/dom.js";
+import { avatar, fill, el } from "/static/dom.js";
 import { icon } from "/static/icons.js";
 
 const ROLE_LABEL = { owner: "Host", watch: "Viewer", cowrite: "Co-writer" };
@@ -45,7 +45,7 @@ export function renderPeople(panel, members, ctx) {
   const rerender = () => renderPeople(panel, members, ctx);
   const waiting = ctx.isOwner ? members.filter((m) => m.admitted === false) : [];
   const joined = members.filter((m) => m.admitted !== false);
-  clear(panel).append(
+  fill(panel, 
     el("h3", {}, "People"),
     waiting.length ? el("section", { class: "waiting" },
       el("h4", {}, "Asking to join"),
