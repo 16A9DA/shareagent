@@ -15,72 +15,80 @@
 <body>
   <header id="topbar">
     <a id="brand" href="/" target="_blank" rel="noopener" aria-label="shareagent home (opens in a new tab)"><img src="/static/logo.svg" width="24" height="24" alt=""><span>shareagent</span></a>
-    <span id="status" class="badge">connecting</span>
-    <div id="people"></div>
-    <div class="actions">
-      <select id="driver-select"></select>
-      <button id="pass-driver" disabled>Pass driver</button>
-      <button id="reclaim" hidden>Reclaim driver</button>
-      <button id="copy-invite">Copy invite link</button>
-      <button id="pause" disabled>Pause delivery</button>
+    <span id="host-name" class="host-name"></span>
+    <span class="grow"></span>
+    <div class="people-wrap">
+      <button id="people-btn" class="pill-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="people-panel">
+        <span id="people-icon"></span><span id="people-count">1</span><i id="people-alert" class="alert" hidden></i>
+      </button>
+      <section id="people-panel" role="dialog" aria-label="People" hidden></section>
     </div>
+    <button id="copy-invite" class="pill-btn" hidden><span id="link-icon"></span>Copy invite link</button>
   </header>
+
   <main>
-    <aside id="files">
-      <nav>
-        <button id="tab-files" class="active">Files</button>
-        <button id="tab-changes">Changes <span id="changes-count"></span></button>
-        <button id="files-refresh" title="Refresh">Refresh</button>
-      </nav>
-      <div id="files-list"></div>
-      <div id="changes-list" hidden></div>
-    </aside>
-    <section id="terminal-col">
-      <div id="titlebar">
-        <span class="prompt">&gt;_</span>
-        <span class="title">Agent terminal</span>
-        <span class="grow"></span>
-        <span id="host-state" class="host">host offline</span>
+    <aside id="files" aria-label="Project files">
+      <div class="panel-head">
+        <div class="segmented" role="group" aria-label="Explorer view">
+          <button id="tab-files" class="on" aria-pressed="true">Files</button>
+          <button id="tab-changes" aria-pressed="false">Changes <span id="changes-count"></span></button>
+        </div>
       </div>
+      <div id="files-list" class="tree"></div>
+      <div id="changes-list" class="tree" hidden></div>
+      <p class="foot-note"><span id="eye-icon"></span>View only</p>
+    </aside>
+    <div id="resize-left" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize file panel" tabindex="0"></div>
+
+    <section id="terminal-col">
+      <div id="titlebar"><span class="prompt">&gt;_</span><span class="title">Agent terminal</span></div>
       <div id="terminal-panel">
         <div id="terminal"></div>
         <div id="viewer" hidden>
-          <header><strong id="viewer-title"></strong><button id="viewer-close">Back to terminal</button></header>
+          <header>
+            <div id="viewer-title"></div>
+            <button id="viewer-close" class="icon-btn" aria-label="Close file (Escape)"><span id="close-icon"></span></button>
+          </header>
           <div id="viewer-body"></div>
         </div>
       </div>
       <div id="statusbar">
-        <span id="run-dot" class="run-dot">●</span>
+        <span id="run-dot" class="run-dot" aria-hidden="true"></span>
         <span id="run-text">Waiting for the host</span>
         <span class="grow"></span>
-        <button id="follow">↓&nbsp; Follow output</button>
+        <button id="follow" class="pill-btn" hidden><span id="down-icon"></span>Follow output</button>
       </div>
     </section>
-    <aside id="sidebar">
-      <nav role="tablist">
-        <button id="tab-chat" role="tab" aria-selected="true" class="active">Chat</button>
-        <button id="tab-queue" role="tab" aria-selected="false">Queue <span id="queue-count"></span></button>
-      </nav>
+
+    <div id="resize-right" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize side panel" tabindex="0"></div>
+    <aside id="sidebar" aria-label="Chat and prompts">
+      <div class="panel-head">
+        <div class="segmented wide" role="group" aria-label="Side panel view">
+          <button id="tab-chat" class="on" aria-pressed="true">Chat</button>
+          <button id="tab-queue" aria-pressed="false" hidden>Prompts <span id="queue-count"></span></button>
+        </div>
+      </div>
       <div id="chat-tab">
         <ol id="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></ol>
-        <form id="chat-form"><input id="chat-input" maxlength="500" placeholder="Message people" autocomplete="off"><button>Send</button></form>
+        <form id="chat-form" class="composer">
+          <input id="chat-input" maxlength="500" placeholder="Type a message" aria-label="Message" autocomplete="off">
+          <button id="chat-send" class="send" aria-label="Send message" disabled></button>
+        </form>
       </div>
       <div id="queue-tab" hidden>
-        <p id="queue-guidance" class="hint"></p>
-        <div id="auto-accept"></div>
         <div id="queue-list"></div>
-        <form id="queue-form">
-          <textarea id="queue-input" maxlength="500" rows="2" placeholder="Suggest a prompt for the agent…"></textarea>
+        <form id="queue-form" class="composer tall">
+          <textarea id="queue-input" maxlength="500" rows="2" aria-label="Prompt"></textarea>
           <div class="composer-row">
-            <span class="hint">⌘ Enter to submit</span>
-            <select id="queue-mode"><option value="idle">when idle</option><option value="now">send now</option></select>
-            <button id="queue-submit" class="primary">Submit</button>
+            <button type="button" id="queue-mode" class="chip-btn" aria-label="When to send">When idle</button>
+            <span class="grow"></span>
+            <button id="queue-submit" class="primary">Add to queue</button>
           </div>
         </form>
       </div>
-      <section id="owner-panel" hidden><h3>Owner</h3><ul id="owner-list"></ul></section>
     </aside>
   </main>
+
   <div id="toast" role="status" aria-live="polite" hidden></div>
   <div id="waiting-gate" hidden><img src="/static/logo.svg" width="48" height="48" alt=""><h2>Waiting for the host to let you in</h2><p>You will see the session as soon as you are admitted.</p></div>
   <form id="name-gate" hidden>
