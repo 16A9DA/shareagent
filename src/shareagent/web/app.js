@@ -7,6 +7,7 @@ import { renderPeople } from "/static/people.js";
 import { createFs } from "/static/fs.js";
 import { createFilesPanel } from "/static/files.js";
 import { icon } from "/static/icons.js";
+import { renderSummary } from "/static/summary.js";
 import { makeResizable } from "/static/resize.js";
 
 const $ = (id) => document.getElementById(id);
@@ -32,7 +33,11 @@ const myId = isOwner ? "owner" : mid;
 
 const send = (message) => link && link.send(message);
 const fs = createFs(send);
-const files = createFilesPanel({ fs, onError: (m) => toast(m) });
+let changes = [];
+const files = createFilesPanel({
+  fs, onError: (m) => toast(m),
+  onChanges: (list) => { changes = list; if (tab === "summary") render(); },
+});
 let needFiles = true;
 let lastOutput = 0;
 let connection = "connecting";
@@ -48,6 +53,7 @@ function updateRun() {
     : !state.hostOnline ? "Host offline" : running ? "Working" : "Idle, ready for a prompt";
 }
 setInterval(updateRun, 1000);
+setInterval(() => tab === "summary" && render(), 30000);
 
 function toast(text) {
   $("toast").textContent = text;
@@ -79,7 +85,9 @@ function showTab(name) {
   tab = name;
   $("chat-tab").hidden = name !== "chat";
   $("queue-tab").hidden = name !== "queue";
-  for (const t of ["chat", "queue"]) {
+  $("summary-tab").hidden = name !== "summary";
+  if (name === "summary") render();
+  for (const t of ["chat", "queue", "summary"]) {
     $(`tab-${t}`).classList.toggle("on", name === t);
     $(`tab-${t}`).setAttribute("aria-pressed", String(name === t));
   }
@@ -100,6 +108,14 @@ function render() {
   $("tab-queue").hidden = !canQueue;
   if (!canQueue && tab === "queue") showTab("chat");
   renderChat($("chat-log"), state.chat, myId);
+  if (tab === "summary") {
+    renderSummary($("summary-body"), state, changes, {
+      isOwner,
+      open: (path) => files.openDiff(path),
+      copy: (text) => navigator.clipboard.writeText(text).then(() => toast("Summary copied"), () => toast("Could not copy")),
+      save: (markdown) => send({ op: "save_summary", markdown }),
+    });
+  }
   if (canQueue) {
     const pending = renderQueue($("queue-list"), state.queue, { myId, isOwner, send });
     $("queue-count").textContent = pending ? String(pending) : "";
@@ -138,6 +154,7 @@ function onFrame(frame) {
     lastOutput = Date.now();
   }
   else if (frame.kind === "state") terminal.resize(frame.cols, frame.rows);
+  else if (frame.kind === "saved") toast(frame.ok ? `Saved to ${frame.path}` : frame.error);
   else if (frame.kind === "error") toast(frame.message);
   else if (frame.kind === "closed") toast(frame.reason);
   if (applyFrame(state, frame)) {
@@ -161,6 +178,7 @@ function bindControls() {
   $("copy-invite").hidden = !isOwner;
   $("tab-chat").onclick = () => showTab("chat");
   $("tab-queue").onclick = () => showTab("queue");
+  $("tab-summary").onclick = () => showTab("summary");
   $("chat-input").oninput = () => ($("chat-send").disabled = !$("chat-input").value.trim());
   $("chat-form").onsubmit = (e) => {
     e.preventDefault();

@@ -41,7 +41,7 @@ function diffView(text) {
 // Left panel: project files and a list of changes, laid out like an editor's
 // explorer. It is strictly read-only: the only things it can ask the host for
 // are a listing, the changes, a file's text and a diff.
-export function createFilesPanel({ fs, onError }) {
+export function createFilesPanel({ fs, onError, onChanges }) {
   const $ = (sel) => document.querySelector(sel);
   const state = { files: [], changes: [], tab: "files", viewing: null };
   const openDirs = new Set();
@@ -127,6 +127,7 @@ export function createFilesPanel({ fs, onError }) {
     try {
       [state.files, state.changes] = await Promise.all([fs.request("list"), fs.request("changes")]);
       render();
+      onChanges(state.changes);
       if (state.viewing && !$("#viewer").hidden) {
         const { kind, path } = state.viewing;
         if (kind === "diff") openDiff(path); else openFile(path);
@@ -145,6 +146,7 @@ export function createFilesPanel({ fs, onError }) {
   let timer = null;
   return {
     refresh,
+    openDiff,
     changed() { clearTimeout(timer); timer = setTimeout(refresh, 300); },
   };
 }

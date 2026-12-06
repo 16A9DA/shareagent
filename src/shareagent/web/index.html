@@ -66,6 +66,7 @@
         <div class="segmented wide" role="group" aria-label="Side panel view">
           <button id="tab-chat" class="on" aria-pressed="true">Chat</button>
           <button id="tab-queue" aria-pressed="false" hidden>Prompts <span id="queue-count"></span></button>
+          <button id="tab-summary" aria-pressed="false">Summary</button>
         </div>
       </div>
       <div id="chat-tab">
@@ -75,6 +76,7 @@
           <button id="chat-send" class="send" aria-label="Send message" disabled></button>
         </form>
       </div>
+      <div id="summary-tab" hidden><div id="summary-body"></div></div>
       <div id="queue-tab" hidden>
         <div id="queue-list"></div>
         <form id="queue-form" class="composer tall">
