@@ -17,9 +17,11 @@ Share a live coding-agent session through a link. Run `shareagent claude` instea
 
 ## Install
 
-Python 3.11 or newer on macOS or Linux (Windows needs WSL).
+Get the code from [GitHub](https://github.com/16A9DA/shareagent). Python 3.11 or newer on macOS or Linux (Windows needs WSL).
 
 ```
+git clone https://github.com/16A9DA/shareagent.git
+cd shareagent
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt

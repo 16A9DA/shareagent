@@ -118,9 +118,11 @@
 
     <section id="install" class="wrap block">
       <h2>Install</h2>
-      <p class="sub">Python 3.11 or newer on macOS or Linux. A public link needs <code>cloudflared</code> or <code>ngrok</code> on your PATH; without either, the link works on your own machine only.</p>
+      <p class="sub">Get the code from <a href="https://github.com/16A9DA/shareagent" target="_blank" rel="noopener">GitHub</a>. Needs Python 3.11 or newer on macOS or Linux. A public link needs <code>cloudflared</code> or <code>ngrok</code> on your PATH; without either, the link works on your own machine only.</p>
       <div class="code" role="group" aria-label="Install commands">
-        <pre><code>python3 -m venv .venv
+        <pre><code>git clone https://github.com/16A9DA/shareagent.git
+cd shareagent
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install .
