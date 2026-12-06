@@ -22,3 +22,20 @@ export function clear(node) {
 export function clock(ts) {
   return new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
+
+export function initials(name) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts.at(-1)[0] : (parts[0] || "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+const AVATAR_TONES = ["#6ea8fe", "#4ade80", "#fbbf24", "#f87171", "#c4a7ff", "#5eead4"];
+
+export function avatar(id, name, size = 28) {
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const node = el("span", { class: "avatar", "aria-hidden": "true" }, initials(name));
+  node.style.setProperty("--tone", AVATAR_TONES[hash % AVATAR_TONES.length]);
+  node.style.setProperty("--size", `${size}px`);
+  return node;
+}
